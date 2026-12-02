@@ -25,7 +25,7 @@ const EJEMPLO = {
     holdings: [
         { symbol: 'GGAL', name: 'Grupo Financiero Galicia', value: 1480000, pct: 2.1 },
         { symbol: 'AAPL', name: 'Apple (CEDEAR)', value: 890400, pct: -0.45 },
-        { symbol: 'AL30', name: 'Bono soberano en pesos', value: 760000, pct: 0.8 },
+        { symbol: 'AL30', name: 'Bonar 2030 (bono en dólares)', value: 760000, pct: 0.8 },
     ],
 };
 

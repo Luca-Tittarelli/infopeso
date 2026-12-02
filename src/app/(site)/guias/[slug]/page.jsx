@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { jsonLd } from '@/utils/site';
 import RichText from '@/components/RichText';
 import AdSlot from '@/components/ads/AdSlot';
+import CarteraCta from '@/components/CarteraCta';
 
 export const dynamicParams = false;
 
@@ -206,7 +207,7 @@ export default async function GuiaArticuloPage({ params }) {
                                 Herramientas interactivas de Infopeso
                             </h3>
                             <p className="body-sm" style={{ color: 'var(--ink-muted)', margin: 0 }}>
-                                Probá nuestras calculadoras de cotizaciones y el simulador de cartera con datos en vivo.
+                                Cotizaciones y calculadoras con datos en vivo.
                             </p>
                         </div>
                         <Link href={guia.ctaLink} className="pulso-btn pulso-btn--primary shrink-0">
@@ -214,6 +215,9 @@ export default async function GuiaArticuloPage({ params }) {
                         </Link>
                     </div>
                 )}
+
+                {/* Llamado a la Cartera con el texto de cada guía (las de inversión) */}
+                {guia.cartera && <CarteraCta {...guia.cartera} style={guia.ctaLink ? { marginTop: 0 } : undefined} />}
 
                 {/* FAQ Section */}
                 {guia.faqs && guia.faqs.length > 0 && (

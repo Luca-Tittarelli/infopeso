@@ -2,6 +2,7 @@
 
 import { TickerTape, MarketOverview } from "react-ts-tradingview-widgets";
 import { TradingViewContainer } from '@/components/TradingViewContainer';
+import CarteraCta from '@/components/CarteraCta';
 
 export default function MercadoClient() {
     return (
@@ -142,6 +143,13 @@ export default function MercadoClient() {
                             )}
                         </TradingViewContainer>
                     </div>
+
+                    <CarteraCta
+                        title="¿Invertís en acciones o CEDEARs?"
+                        text="Cargá tu cartera y mirá cuánto se movió hoy en pesos y en dólares, sin buscar activo por activo."
+                        secondary={{ href: '/Cartera#ejemplo', label: 'Ver una cartera de ejemplo' }}
+                        style={{ margin: 0 }}
+                    />
 
                     <p className="body-sm text-center" style={{ color: 'var(--ink-subtle)', margin: 0 }}>
                         Datos de mercado provistos en tiempo real vía{' '}

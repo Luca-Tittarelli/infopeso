@@ -6,8 +6,24 @@ import { jsonLd } from '@/utils/site';
 // Se muestran en la página y alimentan el schema FAQPage: siempre el mismo texto en los dos lugares.
 const FAQ = [
     {
+        q: '¿Cómo hago el seguimiento de mi cartera de inversiones?',
+        a: 'Cargás tu tenencia una vez, con el archivo de tu broker, pegando la tabla o activo por activo, y la valuamos con precios de BYMA y el dólar MEP. Cada vez que entrás ves el total en pesos y en dólares, cuánto se movió en el día y cómo está repartida, sin copiar cotizaciones a una planilla.',
+    },
+    {
         q: '¿Qué brokers puedo usar?',
         a: 'Cocos Capital, IOL InvertirOnline, Balanz y Bull Market: subís el CSV de tu tenencia o pegás la tabla que ves en la web del broker. Con cualquier otro broker podés pegar la tabla o cargar cada activo a mano. Si usás varios, las cantidades se suman.',
+    },
+    {
+        q: '¿Cómo descargo la tenencia de Cocos Capital?',
+        a: 'En la web de Cocos, entrá a tu portfolio, hacé clic en «Descargar Portfolio» (arriba a la derecha), elegí la fecha de hoy y bajá el reporte en CSV, no en PDF. Después tocá Cargar mi cartera, elegí Cocos y subí el archivo.',
+    },
+    {
+        q: '¿Puedo ver mi cartera en dólares?',
+        a: 'Sí. El total aparece en pesos y en dólares al dólar MEP del momento, y también ves qué parte de tu plata está en pesos y qué parte en dólares. Si el archivo de tu broker trae el precio de compra, ves además la ganancia o pérdida de tus acciones y CEDEARs.',
+    },
+    {
+        q: '¿Puedo cargar bonos como AL30 o GD30?',
+        a: 'Sí. Podés sumar bonos soberanos, acciones argentinas, CEDEARs y efectivo en pesos o dólares. Los bonos se valúan con su precio en BYMA, que cotiza cada 100 de valor nominal.',
     },
     {
         q: '¿Necesito crear una cuenta?',
@@ -31,26 +47,31 @@ const FAQ = [
     },
 ];
 
+// Palabras tomadas de cómo se busca (autocompletado de Google, 01/12/2026): "seguimiento de cartera de inversiones",
+// "planilla de inversiones", "cartera de cedears". "Tracker" y "simulador" casi no se usan en Argentina.
+const TITLE = 'Seguimiento de cartera de inversiones en pesos y dólares';
+const DESCRIPTION = 'Seguí tu cartera de inversiones gratis: sumá Cocos, IOL, Balanz y Bull Market y mirá cuánto vale hoy en pesos y dólares MEP. Sin planillas ni claves.';
+
 export const metadata = {
-    title: 'Simulador y Tracker de Cartera de Inversiones — Acciones y CEDEARs',
-    description: 'Herramienta gratuita de simulación y monitoreo de carteras personales con acciones argentinas y CEDEARs. Cálculo de múltiplos ponderados (P/E, ROE, Beta), diagnósticos automáticos y análisis fundamental. Fines estrictamente educativos e informativos.',
+    title: TITLE,
+    description: DESCRIPTION,
     keywords: [
+        'seguimiento de cartera de inversiones',
+        'planilla de inversiones',
+        'cartera de inversiones en dolares',
+        'cartera de cedears',
+        'tenencia cocos capital',
+        'tenencia invertironline',
         'simulador de cartera de inversiones',
-        'tracker de acciones argentinas',
-        'seguimiento de cedears',
-        'portfolio de inversiones gratis',
-        'diagnostico de cartera',
-        'multiplos ponderados pe roe',
-        'analisis fundamental cedears'
     ],
     openGraph: {
-        title: 'Simulador y Tracker de Cartera de Inversiones',
-        description: 'Monitoreo consolidado de fundamentals para carteras personales. Múltiplos ponderados (P/E, ROE, Margen, Beta, Dividend Yield), diagnósticos automatizados y consenso de mercado. Fines estrictamente educativos e informativos.',
+        title: TITLE,
+        description: 'Juntá lo que tenés en uno o varios brokers y mirá en un minuto cuánto vale hoy, cuánto se movió y qué pasa con tus empresas. Gratis, sin claves.',
         url: 'https://www.infopeso.com.ar/Cartera',
         siteName: 'Infopeso',
         locale: 'es_AR',
         type: 'website',
-        images: [{ url: 'https://www.infopeso.com.ar/logo.png', width: 512, height: 512, alt: 'Simulador de Cartera Infopeso' }],
+        images: [{ url: 'https://www.infopeso.com.ar/brand/icono-app-1024.png', width: 1024, height: 1024, alt: 'Infopeso' }],
     },
     alternates: {
         canonical: 'https://www.infopeso.com.ar/Cartera',
@@ -60,17 +81,31 @@ export const metadata = {
 export default function Page() {
     const softwareSchema = {
         "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "Simulador de Cartera de Inversiones Infopeso",
+        "@type": "WebApplication",
+        "name": "Cartera de inversiones de Infopeso",
+        "alternateName": "Seguimiento de cartera Infopeso",
         "url": "https://www.infopeso.com.ar/Cartera",
         "applicationCategory": "FinanceApplication",
-        "operatingSystem": "All",
+        "operatingSystem": "Web",
+        "browserRequirements": "Requiere JavaScript",
+        "inLanguage": "es-AR",
+        "isAccessibleForFree": true,
         "offers": {
             "@type": "Offer",
             "price": "0",
-            "priceCurrency": "USD"
+            "priceCurrency": "ARS"
         },
-        "description": "Herramienta gratuita de simulación y diagnóstico educativo de carteras de inversión con acciones argentinas y CEDEARs, múltiplos ponderados y métricas fundamentales."
+        "featureList": [
+            "Importación de la tenencia de Cocos Capital, IOL InvertirOnline, Balanz y Bull Market (CSV o tabla pegada)",
+            "Carga manual de acciones argentinas, CEDEARs, bonos soberanos y efectivo",
+            "Valuación con precios de BYMA y total en pesos y en dólares MEP",
+            "Variación diaria de la cartera y de cada activo",
+            "Distribución por tipo de activo y por moneda, con aviso de concentración",
+            "Avisos de resultados y noticias de las empresas de la cartera",
+            "Múltiplos ponderados (P/E, ROE, beta, dividendos) y simulador de carteras por porcentajes"
+        ],
+        "description": DESCRIPTION,
+        "publisher": { "@type": "Organization", "name": "Infopeso", "url": "https://www.infopeso.com.ar" }
     };
 
     const faqSchema = {
@@ -88,7 +123,7 @@ export default function Page() {
         "@type": "BreadcrumbList",
         "itemListElement": [
             { "@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://www.infopeso.com.ar" },
-            { "@type": "ListItem", "position": 2, "name": "Simulador de Cartera", "item": "https://www.infopeso.com.ar/Cartera" }
+            { "@type": "ListItem", "position": 2, "name": "Mi cartera", "item": "https://www.infopeso.com.ar/Cartera" }
         ]
     };
 

@@ -6,6 +6,7 @@ import RelatedLinks from '@/components/RelatedLinks';
 import { getDolares, getCotizaciones, getHistory, pickQuote, valueMonthsAgo, fmtARS } from '@/lib/fx';
 import { jsonLd } from '@/utils/site';
 import AdSlot from '@/components/ads/AdSlot';
+import CarteraCta from '@/components/CarteraCta';
 import { Delta } from '@/components/pulso/Delta';
 
 export const dynamicParams = false;
@@ -47,6 +48,21 @@ async function getCurrencyData(meta) {
     const [dolares, cotizaciones] = await Promise.all([getDolares(), meta.moneda ? getCotizaciones() : null]);
     return pickQuote(meta, dolares, cotizaciones);
 }
+
+// Solo en los dólares financieros: quien los mira suele tener inversiones. La Cartera valúa en dólares MEP.
+const CARTERA_CTA = {
+    'dolar-mep': {
+        title: 'Tu cartera, en dólares MEP',
+        text: 'Cargá lo que tenés en tu broker y mirá cuánto vale hoy al dólar MEP, sin hacer la cuenta a mano.',
+        label: 'Ver mi cartera en dólares',
+    },
+    'dolar-ccl': {
+        title: '¿Tenés CEDEARs?',
+        text: 'Su precio en pesos sigue al contado con liqui. Cargalos en tu cartera y mirá cuánto vale hoy en pesos y en dólares.',
+        href: '/Cartera#agregar',
+        label: 'Agregar mis CEDEARs',
+    },
+};
 
 export default async function Page({ params }) {
     const resolvedParams = await params;
@@ -281,6 +297,8 @@ export default async function Page({ params }) {
                         </>
                     )}
                 </section>
+
+                {CARTERA_CTA[id] && <CarteraCta {...CARTERA_CTA[id]} />}
 
                 <AdSlot slot="multiplex" />
 

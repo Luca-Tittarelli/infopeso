@@ -1,6 +1,7 @@
 import { GUIAS } from '@/utils/guiasData';
 import Link from 'next/link';
 import { jsonLd } from '@/utils/site';
+import CarteraCta from '@/components/CarteraCta';
 
 export const metadata = {
     title: 'Guías Educativas de Finanzas e Inversiones',
@@ -75,23 +76,13 @@ export default function GuiasHubPage() {
                     Información con fines informativos. No es una recomendación de inversión. El contenido de todas las guías de Infopeso tiene un propósito estrictamente educativo y no constituye asesoramiento financiero ni invitación a comprar o vender valores negociables.
                 </div>
 
-                {/* Simulador de Cartera Destacado */}
-                <div className="pulso-card flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <div style={{ maxWidth: '60ch' }}>
-                        <span className="label" style={{ color: 'var(--signal-text)', display: 'block', marginBottom: 'var(--space-1)' }}>
-                            SIMULADOR EDUCATIVO GRATUITO
-                        </span>
-                        <h2 className="h2" style={{ color: 'var(--ink)', margin: '0 0 var(--space-2) 0' }}>
-                            Simulador y seguimiento de cartera con múltiplos ponderados
-                        </h2>
-                        <p className="body-sm" style={{ color: 'var(--ink-muted)', margin: 0 }}>
-                            Probá distintas combinaciones de acciones argentinas y CEDEARs para analizar sus múltiplos consolidados (P/E, ROE, dividendos) en un solo tablero.
-                        </p>
-                    </div>
-                    <Link href="/Cartera" className="pulso-btn pulso-btn--primary shrink-0">
-                        Abrir simulador de cartera
-                    </Link>
-                </div>
+                {/* La Cartera, destacada arriba de las guías */}
+                <CarteraCta
+                    title="Seguí tu cartera de inversiones en pesos y dólares"
+                    text="Sumá lo que tenés en Cocos, IOL, Balanz o Bull Market y mirá cuánto vale hoy, cómo está repartida y qué pasa con tus empresas."
+                    secondary={{ href: '/Cartera#ejemplo', label: 'Ver una cartera de ejemplo' }}
+                    style={{ margin: 0 }}
+                />
 
                 {/* Artículos agrupados por categoría */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' }}>
