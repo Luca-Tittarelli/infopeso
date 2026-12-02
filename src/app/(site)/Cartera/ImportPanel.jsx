@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/pulso/Button';
 import { formatNumber } from '@/utils/formatters';
 import { KIND_LABELS } from '@/lib/portfolio/valuation';
-import { track } from '@/lib/track';
+import { track, isTouchDevice } from '@/lib/track';
 import {
     BROKERS,
     ROLES,
@@ -13,6 +13,8 @@ import {
     classifyPositions,
     candidateSymbols,
 } from '@/lib/portfolio/importCsv';
+import { BROKER_HELP, brokerSteps } from '@/lib/portfolio/brokerHelp';
+import BrokerPicker from './BrokerPicker';
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
@@ -33,10 +35,50 @@ function Labeled({ label, children }) {
     );
 }
 
+const linkStyle = { color: 'var(--signal-text)', textDecoration: 'underline', textUnderlineOffset: '3px', background: 'none', border: 0, cursor: 'pointer', padding: 0, font: 'inherit' };
+const tipStyle = { margin: 0, padding: 'var(--space-3) var(--space-4)', background: 'var(--surface-200)', borderLeft: '2px solid var(--signal)', borderRadius: 'var(--radius-sm)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', alignItems: 'flex-start' };
+
+// Dónde está la tenencia en ese broker. Desde el celular casi ninguno deja bajar el archivo: se ofrece cargar a mano.
+function HowTo({ broker, label, mobile, onManual }) {
+    const help = BROKER_HELP[broker];
+    return (
+        <>
+            {mobile && (
+                <div role="note" className="body-sm" style={tipStyle}>
+                    <span style={{ color: 'var(--ink)' }}>
+                        {help?.appDownload ? (
+                            <>
+                                Desde el celular: la app de {label} también deja descargar la tenencia (
+                                <a href={help.helpUrl} target="_blank" rel="noopener noreferrer" style={linkStyle}>te lo explican en su ayuda</a>
+                                ). Si te resulta más fácil, cargá tus activos a mano: solo el ticker y la cantidad.
+                            </>
+                        ) : (
+                            <>Desde el celular, la mayoría de los brokers no deja bajar el archivo. Lo más rápido es cargar tus activos a mano: solo el ticker y la cantidad.</>
+                        )}
+                    </span>
+                    <Button size="sm" onClick={onManual}>Cargar a mano</Button>
+                </div>
+            )}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                <h3 className="label" style={{ margin: 0, color: 'var(--ink-muted)' }}>Cómo bajar tu tenencia</h3>
+                <ol className="body-sm" style={{ margin: 0, paddingLeft: 'var(--space-6)', display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', color: 'var(--ink)' }}>
+                    {brokerSteps(broker, label).map((step) => <li key={step}>{step}</li>)}
+                </ol>
+                {help?.helpUrl && (
+                    <a href={help.helpUrl} target="_blank" rel="noopener noreferrer" className="body-sm" style={{ ...linkStyle, alignSelf: 'flex-start' }}>
+                        Ver la ayuda de {label}
+                    </a>
+                )}
+            </div>
+        </>
+    );
+}
+
 // Importación de un archivo CSV de un broker. Los archivos se leen en el navegador: no se suben a ningún servidor.
-export default function ImportPanel({ existing, onImport, onClose }) {
-    const [broker, setBroker] = useState('Cocos');
-    const [brokerTouched, setBrokerTouched] = useState(false);
+// Primero se elige el broker (salvo que venga elegido) y se muestra cómo bajar la tenencia en ese broker.
+export default function ImportPanel({ existing, onImport, onClose, onManual, initialBroker = null }) {
+    const [broker, setBroker] = useState(initialBroker);
+    const [mobile] = useState(isTouchDevice);
     const [fileName, setFileName] = useState('');
     const [pasted, setPasted] = useState('');
     const [parsed, setParsed] = useState(null);
@@ -48,9 +90,29 @@ export default function ImportPanel({ existing, onImport, onClose }) {
     const [showMapping, setShowMapping] = useState(false);
     const requestRef = useRef(0);
 
-    useEffect(() => { track('import_open'); }, []);
+    // Se mide al abrir, aunque después no elija broker (así abrieron_importar sigue comparable con las semanas anteriores).
+    useEffect(() => { track('import_open', { mobile }); }, [mobile]);
+    useEffect(() => { if (initialBroker) track('import_broker', { broker: initialBroker, mobile }); }, [initialBroker, mobile]);
 
-    const built =useMemo(() => (parsed ? buildPositions(parsed, mapping, broker) : null), [parsed, mapping, broker]);
+    function chooseBroker(id) {
+        track('import_broker', { broker: id, mobile });
+        setBroker(id);
+        resetFile();
+    }
+
+    function resetFile() {
+        setError('');
+        setParsed(null);
+        setPasted('');
+        setQuotes(null);
+        setQuotesFailed(false);
+        setShowMapping(false);
+    }
+
+    const brokerLabel = BROKERS.find((b) => b.id === broker)?.label ?? broker;
+    const manual = () => onManual?.(broker);
+
+    const built = useMemo(() => (parsed && broker ? buildPositions(parsed, mapping, broker) : null), [parsed, mapping, broker]);
     const symbolsKey = built ? candidateSymbols(built.positions).join(',') : '';
 
     // Consulta las cotizaciones de los tickers del archivo para definir el tipo y la moneda de cada uno.
@@ -85,11 +147,7 @@ export default function ImportPanel({ existing, onImport, onClose }) {
         const file = e.target.files?.[0];
         e.target.value = '';
         if (!file) return;
-        setError('');
-        setParsed(null);
-        setQuotes(null);
-        setQuotesFailed(false);
-        setShowMapping(false);
+        resetFile();
 
         if (file.size > MAX_FILE_BYTES) {
             track('import_error', { reason: 'size' });
@@ -119,7 +177,8 @@ export default function ImportPanel({ existing, onImport, onClose }) {
         setFileName(name);
         setParsed(result);
         setMapping(result.mapping);
-        if (!brokerTouched && result.detectedBroker) setBroker(result.detectedBroker);
+        // Eligió "Otro broker" pero el archivo tiene un formato conocido: se guarda con el broker correcto.
+        if (broker === 'Otro' && result.detectedBroker) setBroker(result.detectedBroker);
         setShowMapping(ROLES.some((r) => r.required && result.mapping[r.id] === undefined));
     }
 
@@ -136,29 +195,46 @@ export default function ImportPanel({ existing, onImport, onClose }) {
         }
     }
 
+    const sectionStyle = { display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' };
+
+    if (!broker) {
+        return (
+            <section className="pulso-card-lg" aria-label="Importar tenencia desde un broker" style={sectionStyle}>
+                <div className="flex items-start justify-between gap-3">
+                    <div>
+                        <h2 className="h2" style={{ margin: 0 }}>¿Dónde invertís?</h2>
+                        <p className="body-sm" style={{ color: 'var(--ink-muted)', margin: 'var(--space-1) 0 0 0' }}>
+                            Elegí tu broker y te mostramos cómo traer tu tenencia. Si usás varios, empezá por uno: después sumás los otros.
+                        </p>
+                    </div>
+                    <Button variant="ghost" size="sm" onClick={onClose}>Cerrar</Button>
+                </div>
+                <BrokerPicker onPick={chooseBroker} />
+                {onManual && (
+                    <p className="body-sm" style={{ margin: 0, color: 'var(--ink-muted)' }}>
+                        ¿Preferís no descargar nada? <button type="button" style={linkStyle} onClick={manual}>Cargá tus activos a mano</button>.
+                    </p>
+                )}
+            </section>
+        );
+    }
+
     return (
-        <section className="pulso-card-lg" aria-label="Importar tenencia desde un broker" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+        <section className="pulso-card-lg" aria-label="Importar tenencia desde un broker" style={sectionStyle}>
             <div className="flex items-start justify-between gap-3">
                 <div>
-                    <h2 className="h2" style={{ margin: 0 }}>Importar desde tu broker</h2>
+                    <h2 className="h2" style={{ margin: 0 }}>Importar desde {brokerLabel}</h2>
                     <p className="body-sm" style={{ color: 'var(--ink-muted)', margin: 'var(--space-1) 0 0 0' }}>
-                        Elegí el broker y subí el CSV de tu tenencia. Podés repetirlo con cada broker: las cantidades se suman y los porcentajes se calculan sobre el total.
+                        Podés repetirlo con cada broker: las cantidades se suman y los porcentajes se calculan sobre el total.{' '}
+                        <button type="button" style={linkStyle} onClick={() => { setBroker(null); resetFile(); }}>Cambiar de broker</button>
                     </p>
                 </div>
                 <Button variant="ghost" size="sm" onClick={onClose}>Cerrar</Button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2" style={{ gap: 'var(--space-4)' }}>
-                <Labeled label="Broker">
-                    <select
-                        className="pulso-input"
-                        style={selectStyle}
-                        value={broker}
-                        onChange={(e) => { setBroker(e.target.value); setBrokerTouched(true); }}
-                    >
-                        {BROKERS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
-                    </select>
-                </Labeled>
+            <HowTo broker={broker} label={brokerLabel} mobile={mobile} onManual={manual} />
+
+            <div style={{ maxWidth: '420px' }}>
                 <Labeled label="Archivo CSV">
                     <input type="file" accept=".csv,text/csv,text/plain" onChange={onFile} className="pulso-input" style={{ paddingTop: 'var(--space-2)' }} />
                 </Labeled>
@@ -181,6 +257,12 @@ export default function ImportPanel({ existing, onImport, onClose }) {
                     <div><Button size="sm" variant="secondary" disabled={!pasted.trim()} onClick={() => loadText(pasted, 'texto pegado')}>Usar este texto</Button></div>
                 </div>
             </details>
+
+            {onManual && !mobile && !parsed && (
+                <p className="body-sm" style={{ margin: 0, color: 'var(--ink-muted)' }}>
+                    ¿Preferís no descargar nada? <button type="button" style={linkStyle} onClick={manual}>Cargá tus activos a mano</button>: solo el ticker y la cantidad.
+                </p>
+            )}
 
             {error && (
                 <p role="alert" className="body-sm" style={{ margin: 0, padding: 'var(--space-3) var(--space-4)', background: 'var(--surface-200)', borderLeft: '2px solid var(--signal)', borderRadius: 'var(--radius-sm)', color: 'var(--ink)' }}>

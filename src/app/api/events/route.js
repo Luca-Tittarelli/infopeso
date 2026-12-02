@@ -10,9 +10,10 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 // Mismos nombres que el check de la tabla usage_events.
 const EVENTS = new Set([
     'cartera_view', 'import_open', 'import_preview', 'import_success', 'import_error',
-    'manual_add', 'demo_view', 'signup_cta', 'account_linked', 'email_visit',
+    'manual_add', 'demo_view', 'signup_cta', 'account_linked', 'email_visit', 'import_broker',
 ]);
-const PROP_KEYS = new Set(['logged', 'broker', 'rows', 'count', 'reason', 'location']);
+// canal: por dónde llegó al sitio; from: sección desde la que entró a la Cartera; mobile: celular o tablet.
+const PROP_KEYS = new Set(['logged', 'broker', 'rows', 'count', 'reason', 'location', 'has_positions', 'canal', 'from', 'mobile']);
 
 const empty = (status) => new NextResponse(null, { status, headers: { 'Cache-Control': 'no-store' } });
 

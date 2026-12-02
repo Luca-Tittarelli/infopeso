@@ -4,27 +4,49 @@ import { useEffect, useState } from 'react';
 import CarteraReal from './CarteraReal';
 import CarteraClient from './CarteraClient';
 import { track } from '@/lib/track';
+import { BROKERS } from '@/lib/portfolio/importCsv';
 
 const TABS = [
     { id: 'real', label: 'Mi cartera' },
     { id: 'sim', label: 'Probar ideas' },
 ];
 
-// Enlaces de la presentación (CarteraLanding) y de afuera, como /Cartera#importar.
+// Enlaces de la presentación (CarteraLanding) y de afuera. Pueden llevar un valor después del "=":
+// #importar=cocos (broker ya elegido), #agregar=GGAL (ticker ya escrito), #simulador=TSLA (empresa sumada al simulador).
 const INTENTS = ['importar', 'agregar', 'ejemplo'];
+const BROKER_BY_SLUG = new Map(BROKERS.map((b) => [b.slug, b.id]));
+
+function cleanSymbol(raw) {
+    try {
+        const value = decodeURIComponent(raw).trim().toUpperCase();
+        return /^[A-Z0-9.-]{1,15}$/.test(value) ? value : null;
+    } catch {
+        return null;
+    }
+}
 
 // Dos vistas: "Mi cartera" (lo que tenés, con cantidades y precios) y "Probar ideas" (simulador por porcentajes).
 export default function CarteraApp() {
     const [tab, setTab] = useState('real');
     const [intent, setIntent] = useState(null);
+    const [simFocus, setSimFocus] = useState(null);
 
     useEffect(() => {
         function onHash() {
-            const hash = window.location.hash.slice(1);
-            if (hash !== 'simulador' && !INTENTS.includes(hash)) return;
-            setTab(hash === 'simulador' ? 'sim' : 'real');
-            setIntent(hash === 'simulador' ? null : { type: hash });
-            if (hash === 'ejemplo') track('demo_view');
+            const [key, value = ''] = window.location.hash.slice(1).split('=');
+            if (key !== 'simulador' && !INTENTS.includes(key)) return;
+            setTab(key === 'simulador' ? 'sim' : 'real');
+            if (key === 'simulador') {
+                setIntent(null);
+                setSimFocus(cleanSymbol(value));
+            } else {
+                setIntent({
+                    type: key,
+                    ticker: key === 'agregar' ? cleanSymbol(value)?.replace(/\.BA$/, '') ?? null : null,
+                    broker: key === 'importar' ? BROKER_BY_SLUG.get(value.toLowerCase()) ?? null : null,
+                });
+            }
+            if (key === 'ejemplo') track('demo_view');
             // Sin el hash en la URL, el mismo enlace vuelve a funcionar en el próximo clic.
             history.replaceState(history.state, '', window.location.pathname + window.location.search);
             document.getElementById('cartera-app')?.scrollIntoView({ block: 'start' });
@@ -38,6 +60,7 @@ export default function CarteraApp() {
     function selectTab(id) {
         setTab(id);
         setIntent(null);
+        setSimFocus(null);
     }
 
     function onKeyDown(e) {
@@ -71,7 +94,7 @@ export default function CarteraApp() {
                 </div>
             </div>
             <div id="cartera-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-                {tab === 'real' ? <CarteraReal intent={intent} /> : <CarteraClient />}
+                {tab === 'real' ? <CarteraReal intent={intent} /> : <CarteraClient focus={simFocus} />}
             </div>
         </>
     );
