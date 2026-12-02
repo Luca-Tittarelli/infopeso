@@ -2,6 +2,7 @@ import { Analytics } from "@vercel/analytics/react";
 import Script from "next/script";
 import Header from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import UsageTracker from "@/components/UsageTracker";
 import { SITE_URL, absoluteUrl, jsonLd } from "@/utils/site";
 
 const orgSchema = {
@@ -27,6 +28,7 @@ export default function SiteLayout({ children }) {
       <Header />
       <main>{children}</main>
       <Footer />
+      <UsageTracker />
       <Analytics />
       <Script
         src="https://analytics.ahrefs.com/analytics.js"

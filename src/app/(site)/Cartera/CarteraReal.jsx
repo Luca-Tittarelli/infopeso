@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/pulso/Button';
 import { Delta } from '@/components/pulso/Delta';
@@ -10,12 +10,14 @@ import { usePositions } from '@/hooks/usePositions';
 import { summarize, buildAlerts, KIND_LABELS } from '@/lib/portfolio/valuation';
 import { brokersOf } from '@/lib/portfolio/positionsStore';
 import { BROKERS } from '@/lib/portfolio/importCsv';
+import { TICKER_OPTIONS, tickerName } from '@/lib/portfolio/tickerOptions';
 import CarteraAccountBar from './CarteraAccountBar';
 import ImportPanel from './ImportPanel';
+import BrokerPicker from './BrokerPicker';
 import Evolution from './Evolution';
 import CompanyAnalysis from './CompanyAnalysis';
 import PortfolioNews from './PortfolioNews';
-import { track, trackOnce } from '@/lib/track';
+import { track, trackOnce, visitContext, isTouchDevice } from '@/lib/track';
 import { rememberPortfolio } from '@/lib/portfolio/landingHint';
 
 // ─── Utilidades ───────────────────────────────────────────────────────────────
@@ -247,15 +249,26 @@ function HoldingRow({ h, readOnly, onRemove }) {
     );
 }
 
-function AddForm({ onAdd, onClose }) {
-    const [ticker, setTicker] = useState('');
+// Carga manual: queda abierta para sumar un activo atrás de otro. Si viene de una ficha, el ticker ya está escrito.
+function AddForm({ onAdd, onClose, initialTicker = '', initialBroker = 'Manual' }) {
+    const [ticker, setTicker] = useState(initialTicker);
     const [amount, setAmount] = useState('');
-    const [broker, setBroker] = useState('Manual');
+    const [broker, setBroker] = useState(initialBroker);
     const [cost, setCost] = useState('');
     const [value, setValue] = useState('');
     const [needsValue, setNeedsValue] = useState(false);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
+    const [added, setAdded] = useState([]); // lo agregado con el formulario abierto
+    const tickerRef = useRef(null);
+    const amountRef = useRef(null);
+    const listId = useId();
+    const name = tickerName(ticker);
+
+    // Al abrir, el foco va a la cantidad si el ticker ya vino escrito, o al ticker si no.
+    useEffect(() => {
+        (initialTicker ? amountRef : tickerRef).current?.focus({ preventScroll: true });
+    }, [initialTicker]);
 
     async function submit(e) {
         e.preventDefault();
@@ -290,29 +303,41 @@ function AddForm({ onAdd, onClose }) {
             }
         }
         setBusy(false);
-        if (ok) { track('manual_add'); setTicker(''); setAmount(''); setCost(''); setValue(''); setNeedsValue(false); onClose(); }
-        else setError('No pudimos guardar el activo. Probá de nuevo.');
+        if (ok) {
+            track('manual_add');
+            setAdded((list) => [...list, { symbol, quantity }]);
+            setTicker(''); setAmount(''); setCost(''); setValue(''); setNeedsValue(false);
+            tickerRef.current?.focus({ preventScroll: true });
+        } else setError('No pudimos guardar el activo. Probá de nuevo.');
     }
 
+    const last = added[added.length - 1];
+
     return (
-        <form onSubmit={submit} className="pulso-card-lg" aria-label="Agregar un activo" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+        <form onSubmit={submit} className="pulso-card-lg" aria-label="Agregar tus activos" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
             <div className="flex items-start justify-between gap-3">
                 <div>
-                    <h2 className="h2" style={{ margin: 0 }}>Agregar un activo</h2>
+                    <h2 className="h2" style={{ margin: 0 }}>Agregar tus activos</h2>
                     <p className="body-sm" style={{ color: 'var(--ink-muted)', margin: 'var(--space-1) 0 0 0' }}>
-                        Para pesos o dólares en efectivo, escribí ARS o USD como ticker.
+                        Ticker y cantidad, uno atrás de otro. Para pesos o dólares en efectivo, escribí ARS o USD.
                     </p>
                 </div>
                 <Button variant="ghost" size="sm" onClick={onClose}>Cerrar</Button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" style={{ gap: 'var(--space-3)' }}>
-                <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-                    <span className="label" style={{ color: 'var(--ink-muted)' }}>Ticker</span>
-                    <input className="pulso-input" value={ticker} onChange={(e) => setTicker(e.target.value)} autoCapitalize="characters" autoComplete="off" required />
-                </label>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+                    <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+                        <span className="label" style={{ color: 'var(--ink-muted)' }}>Ticker</span>
+                        <input ref={tickerRef} className="pulso-input" value={ticker} onChange={(e) => setTicker(e.target.value)} list={listId} placeholder="GGAL, AAPL, AL30…" autoCapitalize="characters" autoComplete="off" spellCheck={false} required />
+                    </label>
+                    <datalist id={listId}>
+                        {TICKER_OPTIONS.map((o) => <option key={o.ticker} value={o.ticker}>{o.name}</option>)}
+                    </datalist>
+                    <span className="body-sm" aria-live="polite" style={{ color: 'var(--ink-muted)', minHeight: '1.5em' }}>{name ?? ''}</span>
+                </div>
                 <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
                     <span className="label" style={{ color: 'var(--ink-muted)' }}>Cantidad</span>
-                    <input className="pulso-input" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" required />
+                    <input ref={amountRef} className="pulso-input" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" required />
                 </label>
                 <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
                     <span className="label" style={{ color: 'var(--ink-muted)' }}>Broker</span>
@@ -333,26 +358,63 @@ function AddForm({ onAdd, onClose }) {
                 </label>
             )}
             {error && <p role="alert" className="body-sm" style={{ margin: 0, padding: 'var(--space-3) var(--space-4)', background: 'var(--surface-200)', borderLeft: '2px solid var(--signal)', borderRadius: 'var(--radius-sm)', color: 'var(--ink)' }}>{error}</p>}
-            <div><Button type="submit" loading={busy} loadingText="Buscando…">Agregar a mi cartera</Button></div>
+            {last && (
+                <div role="status" className="body-sm" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', color: 'var(--ink-muted)' }}>
+                    <span>Agregaste <strong style={{ color: 'var(--ink)' }}>{last.symbol}</strong>. Seguí con el próximo o tocá Listo.</span>
+                    <ul className="flex flex-wrap gap-2" style={{ margin: 0, padding: 0, listStyle: 'none' }}>
+                        {added.map((a, i) => (
+                            <li key={`${a.symbol}-${i}`} className="source-badge"><span className="data">{a.symbol} · {qty(a.quantity)}</span></li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+            <div className="flex flex-wrap gap-3">
+                <Button type="submit" loading={busy} loadingText="Buscando…">Agregar a mi cartera</Button>
+                {last && <Button variant="secondary" onClick={onClose}>Listo</Button>}
+            </div>
         </form>
     );
 }
 
-function EmptyState({ onImport, onAdd, onDemo }) {
+// Sin cartera: en la computadora se empieza por el broker (para importar el archivo); en el celular, donde casi ningún
+// broker deja bajarlo, se empieza por la carga a mano. Solo se dibuja en el navegador (en el servidor la cartera no cargó).
+function EmptyState({ onBroker, onAdd, onDemo }) {
+    const [mobile] = useState(isTouchDevice);
+    const picker = (title) => (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+            <p className="label" style={{ margin: 0, color: 'var(--ink-muted)' }}>{title}</p>
+            <BrokerPicker onPick={onBroker} label={title} />
+        </div>
+    );
     return (
-        <section className="pulso-card-lg" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', alignItems: 'flex-start' }}>
-            <h2 className="h2" style={{ margin: 0 }}>Armá tu cartera en un minuto</h2>
-            <p className="body" style={{ color: 'var(--ink-muted)', margin: 0, maxWidth: '60ch' }}>
-                Importá la tenencia de tu broker (podés sumar varios) o cargá tus activos a mano. Te mostramos cuánto vale en pesos y dólares, en qué está tu plata y qué mirar.
-            </p>
-            <div className="flex flex-wrap gap-3">
-                <Button onClick={onImport}>Importar desde mi broker</Button>
-                <Button variant="secondary" onClick={onAdd}>Agregar un activo a mano</Button>
-                <Button variant="ghost" onClick={onDemo}>Ver una cartera de ejemplo</Button>
+        <section className="pulso-card-lg" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)', alignItems: 'flex-start' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                <h2 className="h2" style={{ margin: 0 }}>Armá tu cartera en un minuto</h2>
+                <p className="body" style={{ color: 'var(--ink-muted)', margin: 0, maxWidth: '60ch' }}>
+                    Te mostramos cuánto vale en pesos y dólares, en qué está tu plata y qué mirar. Si usás varios brokers, se suman.
+                </p>
             </div>
+            {mobile ? (
+                <>
+                    <Button onClick={onAdd}>Agregar mis activos</Button>
+                    {picker('¿Preferís importar el archivo de tu broker?')}
+                    <Button variant="ghost" onClick={onDemo}>Ver una cartera de ejemplo</Button>
+                </>
+            ) : (
+                <>
+                    {picker('¿Dónde invertís?')}
+                    <div className="flex flex-wrap gap-3">
+                        <Button variant="secondary" onClick={onAdd}>Cargar a mano</Button>
+                        <Button variant="ghost" onClick={onDemo}>Ver una cartera de ejemplo</Button>
+                    </div>
+                </>
+            )}
         </section>
     );
 }
+
+// Broker con el que se guarda lo cargado a mano: el elegido antes, o "Manual" si no hay uno o es "Otro".
+const addBrokerOf = (broker) => (broker && broker !== 'Otro' && BROKERS.some((b) => b.id === broker) ? broker : 'Manual');
 
 // ─── Pantalla principal ───────────────────────────────────────────────────────
 
@@ -360,12 +422,20 @@ export default function CarteraReal({ intent = null }) {
     const store = usePositions();
     const [panel, setPanel] = useState(null); // 'import' | 'add' | null
     const [demo, setDemo] = useState(false);
+    const [importBroker, setImportBroker] = useState(null); // broker ya elegido al abrir la importación
+    const [addPreset, setAddPreset] = useState(null); // { ticker?, broker? } al abrir la carga manual
 
-    // Enlaces de la presentación (#importar, #agregar, #ejemplo, ver CarteraApp): abren el panel o el ejemplo.
+    const openImport = (broker = null) => { setImportBroker(broker); setPanel('import'); };
+    const openAdd = (preset = null) => { setAddPreset(preset); setPanel('add'); };
+
+    // Enlaces de la presentación y de las fichas (#importar, #importar=cocos, #agregar, #agregar=GGAL, #ejemplo,
+    // ver CarteraApp): abren el panel o el ejemplo.
     const [handledIntent, setHandledIntent] = useState(null);
     if (intent && intent !== handledIntent) {
         setHandledIntent(intent);
         setDemo(intent.type === 'ejemplo');
+        setImportBroker(intent.broker ?? null);
+        setAddPreset(intent.ticker ? { ticker: intent.ticker } : null);
         setPanel(intent.type === 'importar' ? 'import' : intent.type === 'agregar' ? 'add' : null);
     }
 
@@ -404,12 +474,15 @@ export default function CarteraReal({ intent = null }) {
         [catalogHoldings]
     );
 
-    // Medición del embudo: una vez por carga de página, cuando ya se sabe si hay sesión.
+    // Medición del embudo: una vez por carga de página, cuando ya se sabe si hay sesión y si la cartera tiene activos
+    // (se mira la cartera guardada, no la de ejemplo). Suma de dónde viene la visita (ver visitContext).
+    const storeLoaded = store.positions !== null;
+    const hasPositions = storeLoaded && store.positions.length > 0;
     useEffect(() => {
-        if (!loaded) return;
-        trackOnce('cartera_view', { logged: Boolean(store.user) });
+        if (!storeLoaded) return;
+        trackOnce('cartera_view', { logged: Boolean(store.user), has_positions: hasPositions, ...visitContext() });
         if (new URLSearchParams(window.location.search).get('ref') === 'resumen') trackOnce('email_visit');
-    }, [loaded, store.user]);
+    }, [storeLoaded, hasPositions, store.user]);
 
     // Punto de "ahora" para el gráfico de evolución: solo si los precios de hoy ya cargaron bien.
     const live = !demo && market.data && !market.failed && summary.totalARS > 0 && summary.pricedShare >= 99
@@ -418,7 +491,9 @@ export default function CarteraReal({ intent = null }) {
 
     const empty = loaded && positions.length === 0;
     // El tablero espera a los primeros precios: así entra con los números finales y no salta después.
-    if (!loaded || (!empty && !market.data && !market.failed)) return <main style={{ minHeight: '60vh' }} aria-busy="true" />;
+    // Con un panel abierto (por ejemplo, al cargar el primer activo) el panel queda montado y solo espera el tablero.
+    const waitingPrices = !empty && !market.data && !market.failed;
+    if (!loaded || (waitingPrices && !panel)) return <main style={{ minHeight: '60vh' }} aria-busy="true" />;
 
     const brokers = brokersOf(positions);
     const stopDemo = () => setDemo(false);
@@ -432,12 +507,11 @@ export default function CarteraReal({ intent = null }) {
                     )}
 
                     {demo && (
-                        <p role="status" className="body-sm" style={{ margin: 0, padding: 'var(--space-3) var(--space-4)', background: 'var(--surface-200)', borderLeft: '2px solid var(--signal)', borderRadius: 'var(--radius-sm)' }}>
-                            Estás viendo una cartera de ejemplo, no son tus datos.{' '}
-                            <button type="button" style={linkBtn} onClick={() => { stopDemo(); setPanel('import'); }}>Importar la mía</button>
-                            {' · '}
+                        <div role="status" className="body-sm flex flex-wrap items-center gap-3" style={{ margin: 0, padding: 'var(--space-3) var(--space-4)', background: 'var(--surface-200)', borderLeft: '2px solid var(--signal)', borderRadius: 'var(--radius-sm)' }}>
+                            <span>Estás viendo una cartera de ejemplo, no son tus datos.</span>
+                            <Button size="sm" onClick={() => { stopDemo(); openImport(); }}>Armar la mía</Button>
                             <button type="button" style={linkBtn} onClick={stopDemo}>Salir del ejemplo</button>
-                        </p>
+                        </div>
                     )}
 
                     {market.failed && !empty && (
@@ -447,7 +521,7 @@ export default function CarteraReal({ intent = null }) {
                         </p>
                     )}
 
-                    {!empty && !demo && (
+                    {!empty && !demo && !waitingPrices && (
                         <div {...enter(0)}>
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <p className="body-sm" style={{ margin: 0, color: 'var(--ink-muted)' }}>
@@ -459,19 +533,36 @@ export default function CarteraReal({ intent = null }) {
                                 )}
                             </p>
                             <div className="flex flex-wrap gap-3">
-                                <Button size="sm" onClick={() => setPanel('import')}>Importar desde mi broker</Button>
-                                <Button size="sm" variant="secondary" onClick={() => setPanel('add')}>Agregar un activo</Button>
+                                <Button size="sm" onClick={() => openImport()}>Importar desde mi broker</Button>
+                                <Button size="sm" variant="secondary" onClick={() => openAdd()}>Agregar activos</Button>
                             </div>
                         </div>
                         </div>
                     )}
 
-                    {panel === 'import' && <ImportPanel existing={positions} onImport={store.importBroker} onClose={() => setPanel(null)} />}
-                    {panel === 'add' && <AddForm onAdd={store.add} onClose={() => setPanel(null)} />}
+                    {panel === 'import' && (
+                        <ImportPanel
+                            key={importBroker ?? 'elegir'}
+                            initialBroker={importBroker}
+                            existing={positions}
+                            onImport={store.importBroker}
+                            onClose={() => setPanel(null)}
+                            onManual={(broker) => openAdd({ broker })}
+                        />
+                    )}
+                    {panel === 'add' && (
+                        <AddForm
+                            key={addPreset?.ticker ?? 'manual'}
+                            initialTicker={addPreset?.ticker ?? ''}
+                            initialBroker={addBrokerOf(addPreset?.broker)}
+                            onAdd={store.add}
+                            onClose={() => setPanel(null)}
+                        />
+                    )}
 
-                    {empty && !panel && <EmptyState onImport={() => setPanel('import')} onAdd={() => setPanel('add')} onDemo={() => { track('demo_view'); setDemo(true); }} />}
+                    {empty && !panel && <EmptyState onBroker={openImport} onAdd={() => openAdd()} onDemo={() => { track('demo_view'); setDemo(true); }} />}
 
-                    {!empty && (
+                    {!empty && !waitingPrices && (
                         <>
                             <div {...enter(1)}><Totals summary={summary} updatedAt={market.data?.updatedAt} demo={demo} /></div>
 

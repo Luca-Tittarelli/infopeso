@@ -339,8 +339,9 @@ export default async function EmpresaFichaPage({ params }) {
                         </p>
                     </div>
 
-                    <Link href="/Cartera" className="pulso-btn pulso-btn--primary shrink-0">
-                        Simular en mi cartera
+                    {/* El ticker llega escrito en la carga manual de la Cartera (ver CarteraApp): solo falta la cantidad. */}
+                    <Link href={`/Cartera#agregar=${encodeURIComponent(tickerOf(company))}`} className="pulso-btn pulso-btn--primary shrink-0">
+                        Agregar {tickerOf(company)} a mi cartera
                     </Link>
                 </header>
 
@@ -484,15 +485,21 @@ export default async function EmpresaFichaPage({ params }) {
                 {/* Call to action secundario */}
                 <div className="pulso-card text-center" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--space-3)' }}>
                     <h3 className="h2" style={{ color: 'var(--ink)', margin: 0 }}>
-                        ¿Querés evaluar {company.name} junto con tus otras posiciones?
+                        ¿Tenés {company.name}? Sumala a tu cartera
                     </h3>
                     <p className="body-sm" style={{ color: 'var(--ink-muted)', maxWidth: '58ch', margin: 0 }}>
-                        El simulador de cartera calcula el P/E ponderado, la distribución por sector y los múltiplos fundamentales en un panel consolidado.
+                        Cargá cuántas tenés y mirá cuánto vale toda tu cartera en pesos y en dólares, en qué está repartida y los múltiplos ponderados de tus empresas. Gratis y sin conectar tu broker.
                     </p>
-                    <div style={{ paddingTop: 'var(--space-2)' }}>
-                        <Link href="/Cartera" className="pulso-btn pulso-btn--secondary">
-                            Abrir simulador de cartera
+                    <div className="flex flex-wrap justify-center gap-3" style={{ paddingTop: 'var(--space-2)' }}>
+                        <Link href={`/Cartera#agregar=${encodeURIComponent(tickerOf(company))}`} className="pulso-btn pulso-btn--primary">
+                            Agregar {tickerOf(company)} a mi cartera
                         </Link>
+                        {/* El simulador solo ofrece las empresas con ficha editorial (las extendidas no están en CATEGORIES). */}
+                        {!company.extended && (
+                            <Link href={`/Cartera#simulador=${encodeURIComponent(company.symbol)}`} className="pulso-btn pulso-btn--secondary">
+                                Probar {tickerOf(company)} en el simulador
+                            </Link>
+                        )}
                     </div>
                 </div>
 

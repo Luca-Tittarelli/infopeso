@@ -238,3 +238,16 @@
   font-size: 32px;
   line-height: 1.1;
 }
+
+/* Celular o tablet (sin mouse ni hover): mismo criterio que isTouchDevice() en src/lib/track.js. */
+@media (hover: none) and (pointer: coarse) {
+  .pointerOnly {
+    display: none !important;
+  }
+}
+
+@media not all and (hover: none) and (pointer: coarse) {
+  .touchOnly {
+    display: none !important;
+  }
+}

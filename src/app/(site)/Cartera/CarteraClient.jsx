@@ -885,7 +885,8 @@ function readLocalHoldings() {
 // ═══════════════════════════════════════════════════════════════════════════════
 // COMPONENTE PRINCIPAL
 // ═══════════════════════════════════════════════════════════════════════════════
-export default function CarteraClient() {
+// focus: empresa que llega desde una ficha (#simulador=TSLA). Se suma a la cartera de prueba si no estaba y queda a la vista.
+export default function CarteraClient({ focus = null }) {
     const [holdings, setHoldings] = useState([]);
     const [detailSymbol, setDetailSymbol] = useState('');
     const [isMounted, setIsMounted] = useState(false);
@@ -986,6 +987,18 @@ export default function CarteraClient() {
             setSyncState('error');
         }
     };
+
+    // Se aplica una vez, cuando la cartera de prueba terminó de cargar. Solo empresas con ficha editorial: son las que
+    // ofrece el simulador (las extendidas no están en CATEGORIES). No se guarda hasta que el usuario cambie algo.
+    const [appliedFocus, setAppliedFocus] = useState(null);
+    if (isMounted && focus && focus !== appliedFocus) {
+        setAppliedFocus(focus);
+        const company = getCompanyBySymbol(focus);
+        if (company && !company.extended) {
+            if (!holdings.some((h) => h.symbol === focus)) setHoldings(normalizeHoldings([...holdings, { symbol: focus, weight: 10 }]));
+            setDetailSymbol(focus);
+        }
+    }
 
     const clearPortfolio = () => {
         if (window.confirm('¿Querés reiniciar tu cartera a la configuración inicial?')) {

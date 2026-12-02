@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Delta } from '@/components/pulso/Delta';
 import { formatNumber } from '@/utils/formatters';
 import { BROKERS } from '@/lib/portfolio/importCsv';
+import TrackedLink from './TrackedLink';
 import styles from './CarteraLanding.module.css';
 
 // Presentación del gestor de cartera, renderizada en el servidor. Los enlaces #importar, #agregar, #ejemplo y
@@ -116,10 +117,15 @@ export function CarteraHero() {
                 <p className={`body ${styles.lead} ${styles.landingOnly}`}>
                     Juntá lo que tenés en uno o varios brokers y mirá en un minuto cuánto vale hoy, cuánto se movió y qué está pasando con tus empresas. Acciones, CEDEARs, bonos y efectivo.
                 </p>
+                {/* En el celular casi ningún broker deja bajar el archivo: ahí el botón principal es la carga a mano. */}
                 <div className={`${styles.ctas} ${styles.landingOnly}`}>
-                    <a href="#importar" className="pulso-btn pulso-btn-primary">Cargar mi cartera</a>
+                    <a href="#importar" className={`pulso-btn pulso-btn-primary ${styles.pointerOnly}`}>Cargar mi cartera</a>
+                    <a href="#agregar" className={`pulso-btn pulso-btn-primary ${styles.touchOnly}`}>Agregar mis activos</a>
                     <a href="#ejemplo" className="pulso-btn pulso-btn-secondary">Ver una cartera de ejemplo</a>
                 </div>
+                <p className={`body-sm ${styles.touchOnly} ${styles.landingOnly}`} style={{ margin: 0, color: 'var(--ink-muted)' }}>
+                    ¿Tenés el archivo de tu broker? <a href="#importar" style={linkStyle}>Importalo</a>.
+                </p>
                 <ul className={`body-sm ${styles.checks} ${styles.landingOnly}`}>
                     <li><Check />Gratis</li>
                     <li><Check />Sin claves ni conexión con tu broker</li>
@@ -253,7 +259,7 @@ export function CarteraPresentacion() {
                             Si ya cargaste algo sin cuenta, al crearla lo pasamos a tu cuenta.
                         </p>
                         <div className="flex flex-wrap items-center gap-4">
-                            <Link href="/registro?next=/Cartera" className="pulso-btn pulso-btn-secondary pulso-btn-sm">Crear cuenta gratis</Link>
+                            <TrackedLink href="/registro?next=/Cartera" event="signup_cta" eventProps={{ location: 'presentacion' }} className="pulso-btn pulso-btn-secondary pulso-btn-sm">Crear cuenta gratis</TrackedLink>
                             <Link href="/ingresar?next=/Cartera" className="body-sm" style={linkStyle}>Ya tengo cuenta</Link>
                         </div>
                     </article>

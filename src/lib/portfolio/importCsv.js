@@ -4,12 +4,13 @@
 // IOL, Balanz y Bull Market se reconocen por sinónimos de columnas y, si el archivo es distinto,
 // el usuario elige qué columna es cada dato (paso de mapeo manual).
 
+// slug: como aparece en los enlaces (/Cartera#importar=cocos).
 export const BROKERS = [
-    { id: 'Cocos', label: 'Cocos Capital' },
-    { id: 'IOL', label: 'IOL InvertirOnline' },
-    { id: 'Balanz', label: 'Balanz' },
-    { id: 'Bull Market', label: 'Bull Market' },
-    { id: 'Otro', label: 'Otro broker' },
+    { id: 'Cocos', label: 'Cocos Capital', slug: 'cocos' },
+    { id: 'IOL', label: 'IOL InvertirOnline', slug: 'iol' },
+    { id: 'Balanz', label: 'Balanz', slug: 'balanz' },
+    { id: 'Bull Market', label: 'Bull Market', slug: 'bull-market' },
+    { id: 'Otro', label: 'Otro broker', slug: 'otro' },
 ];
 
 export const ROLES = [
