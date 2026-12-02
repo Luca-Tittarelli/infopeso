@@ -5,3 +5,8 @@
 renders/
 .hyperframes/
 node_modules/
+
+# Audios de los videos (locución, música, mezcla): pesan y se regeneran con el proyecto
+*.mp3
+*.wav
+*.m4a
