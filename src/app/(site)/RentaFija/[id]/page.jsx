@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { jsonLd } from '@/utils/site';
 import AdSlot from '@/components/ads/AdSlot';
+import CarteraCta from '@/components/CarteraCta';
 import { formatNumber } from '@/utils/formatters';
 
 export const dynamicParams = false;
@@ -145,6 +146,13 @@ export default async function Page({ params }) {
                 )}
 
                 <BonoDetalleClient ticker={id} bond={bond} initialPrice={initialPrice} />
+
+                <CarteraCta
+                    title={`¿Tenés ${id}?`}
+                    text="Sumalo a tu cartera y mirá cuánto vale hoy en pesos y en dólares MEP, junto con tus acciones, CEDEARs y otros bonos."
+                    href={`/Cartera#agregar=${id}`}
+                    label={`Agregar ${id} a mi cartera`}
+                />
 
                 <AdSlot slot="inContentA" />
 

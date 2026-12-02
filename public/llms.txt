@@ -2,11 +2,14 @@
 
 > Infopeso (https://www.infopeso.com.ar) es una plataforma financiera argentina de acceso abierto que centraliza cotizaciones de divisas, variables monetarias del Banco Central de la República Argentina (BCRA), datos de inflación del INDEC, bonos soberanos y un monitor gratuito de carteras de inversión de acciones locales y CEDEARs con diagnósticos inteligentes.
 
-## Tracker de Cartera de Inversiones (100% Gratis, Sin Registro)
-- Seguimiento de Cartera y Diagnóstico Automático: https://www.infopeso.com.ar/Cartera
-- Presets Temáticos: Principiante, Energía Vaca Muerta, Big Tech & Inteligencia Artificial, Finanzas & Fintech, Dividendos Defensivos
-- Métricas Ponderadas: P/E (Price-to-Earnings), ROE (Return on Equity), Margen Operativo, Beta de Volatilidad, Dividend Yield
-- Análisis de Salud Financiera: Detección de concentración sectorial/geográfica y potencial de revalorización según consenso de analistas de Wall Street
+## Seguimiento de Cartera de Inversiones (gratis, con o sin cuenta)
+- Mi cartera: https://www.infopeso.com.ar/Cartera
+- Qué hace: suma la tenencia de uno o varios brokers (Cocos Capital, IOL InvertirOnline, Balanz, Bull Market u otro) y muestra cuánto vale hoy en pesos y en dólares MEP, la variación del día, el reparto entre acciones, CEDEARs, bonos y efectivo, y avisos de concentración, resultados y noticias de cada empresa.
+- Cómo se carga: subiendo el CSV de la tenencia del broker, pegando la tabla que muestra su web o agregando cada activo a mano (ticker y cantidad). El archivo se lee en el navegador; no pide claves ni se conecta con el broker.
+- Precios: cotizaciones de BYMA (pueden tener demora) y dólar MEP. Los bonos se valúan cada 100 de valor nominal.
+- Sin cuenta, la cartera queda guardada en el navegador; con una cuenta gratis se sincroniza entre dispositivos y guarda el historial diario.
+- Probar ideas: simulador de carteras por porcentajes con acciones argentinas y CEDEARs, con múltiplos ponderados (P/E, ROE, beta, dividendos) y concentración. No modifica la cartera real.
+- Fines informativos y educativos: no es asesoramiento financiero ni recomendación de inversión.
 
 ## Guías de Inversión y Educación Financiera
 - Hub de Guías Financieras: https://www.infopeso.com.ar/guias

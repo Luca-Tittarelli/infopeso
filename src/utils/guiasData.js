@@ -7,7 +7,7 @@ export const GUIAS = [
         category: 'Inversiones y Portafolio',
         readTime: '7 min',
         publishedAt: '2026-08-15',
-        updatedAt: '2026-09-08',
+        updatedAt: '2026-12-01',
         author: 'Equipo de Contenido Financiero — Infopeso',
         directAnswer: 'A nivel metodológico y teórico, la teoría de portafolios sugiere diversificar el riesgo combinando diferentes clases de activos: CEDEARs de empresas globales para cobertura frente a fluctuaciones del tipo de cambio, acciones del mercado local vinculadas a sectores productivos clave y títulos de renta fija soberana o corporativa según el horizonte temporal del inversor.',
         sections: [
@@ -36,8 +36,10 @@ Para analizar la composición de un portafolio de estudio, los analistas observa
 - **Beta:** Mide la correlación y volatilidad histórica del activo en comparación con un índice de referencia.`
             },
             {
-                heading: '4. Uso Educativo del Tracker de Cartera de Infopeso',
-                content: `Infopeso pone a disposición una herramienta gratuita de simulación para calcular múltiplos ponderados y métricas teóricas de concentración sin necesidad de registrarse. Sus diagnósticos son automatizados y tienen fines estrictamente ilustrativos y pedagógicos.`
+                heading: '4. Cómo Hacer el Seguimiento de tu Cartera',
+                content: `Una vez armada, la cartera se revisa mirando tres cosas: cuánto vale en total (en pesos y en dólares), cómo está repartida entre clases de activos y monedas, y si algún activo concentra demasiado peso.
+
+En la **Cartera de Infopeso** podés cargar tu tenencia gratis, con el archivo de tu broker (Cocos Capital, IOL, Balanz, Bull Market u otro) o activo por activo, y ver esos datos actualizados con precios de BYMA y el dólar MEP, sin una planilla. El simulador **Probar ideas** calcula los múltiplos ponderados de una cartera hipotética. Los cálculos son automáticos y tienen fines informativos.`
             }
         ],
         faqs: [
@@ -50,8 +52,11 @@ Para analizar la composición de un portafolio de estudio, los analistas observa
                 answer: 'La diversificación distribuye el capital entre activos de diferentes sectores y geografías, reduciendo el impacto negativo que la caída de una empresa específica pueda tener sobre el total.'
             }
         ],
-        ctaLink: '/Cartera',
-        ctaText: 'Ver herramienta educativa de Cartera en Infopeso'
+        cartera: {
+            title: '¿Ya tenés una cartera armada?',
+            text: 'Cargala gratis y mirá cuánto vale hoy en pesos y en dólares, cómo está repartida entre acciones, CEDEARs, bonos y efectivo, y si algún activo pesa demasiado.',
+            secondary: { href: '/Cartera#ejemplo', label: 'Ver una cartera de ejemplo' },
+        }
     },
     {
         slug: 'que-son-cedears-como-invertir',
@@ -94,8 +99,13 @@ Para analizar la composición de un portafolio de estudio, los analistas observa
                 answer: 'Otorgan derechos económicos plenos (como el cobro de dividendos proporcionales) sobre los títulos subyacentes depositados en custodia.'
             }
         ],
-        ctaLink: '/Cartera',
-        ctaText: 'Simular Cartera de CEDEARs en Infopeso'
+        cartera: {
+            title: '¿Tenés CEDEARs?',
+            text: 'Sumalos a tu cartera y mirá cuánto valen hoy en pesos y en dólares MEP, junto con tus acciones y bonos.',
+            href: '/Cartera#agregar',
+            label: 'Agregar mis CEDEARs',
+            secondary: { href: '/Cartera#simulador', label: 'Probar una cartera de CEDEARs' },
+        }
     },
     {
         slug: 'dolar-mep-vs-ccl-vs-blue',
@@ -130,7 +140,12 @@ Para analizar la composición de un portafolio de estudio, los analistas observa
             }
         ],
         ctaLink: '/Cambios/dolar-mep',
-        ctaText: 'Ver Cotizaciones en Vivo de Divisas'
+        ctaText: 'Ver Cotizaciones en Vivo de Divisas',
+        cartera: {
+            title: 'Tu cartera, en dólares MEP',
+            text: 'Cargá lo que tenés en tu broker y mirá cuánto vale hoy al dólar MEP, sin hacer la cuenta a mano.',
+            label: 'Ver mi cartera en dólares',
+        }
     },
     {
         slug: 'como-calcular-dolar-tarjeta',
@@ -198,7 +213,14 @@ Para analizar la composición de un portafolio de estudio, los analistas observa
             }
         ],
         ctaLink: '/RentaFija/AL30',
-        ctaText: 'Ver Calculadora y Cronograma de AL30'
+        ctaText: 'Ver Calculadora y Cronograma de AL30',
+        cartera: {
+            title: '¿Tenés AL30 o GD30?',
+            text: 'Sumalos a tu cartera y mirá cuánto valen hoy en pesos y en dólares MEP, junto con tus acciones y CEDEARs.',
+            href: '/Cartera#agregar=AL30',
+            label: 'Agregar AL30 a mi cartera',
+            secondary: { href: '/Cartera#agregar=GD30', label: 'Agregar GD30' },
+        }
     },
     {
         slug: 'que-es-la-tir-de-un-bono',
@@ -226,7 +248,13 @@ Para analizar la composición de un portafolio de estudio, los analistas observa
             }
         ],
         ctaLink: '/RentaFija',
-        ctaText: 'Consultar Calculadoras de Renta Fija'
+        ctaText: 'Consultar Calculadoras de Renta Fija',
+        cartera: {
+            title: '¿Tenés bonos en tu cartera?',
+            text: 'Cargalos junto con tus acciones y CEDEARs y mirá el total en pesos y en dólares, con precios de BYMA.',
+            href: '/Cartera#agregar',
+            label: 'Agregar mis bonos',
+        }
     },
     {
         slug: 'acciones-vaca-muerta-ypf-vista-pampa',
@@ -254,8 +282,13 @@ Para analizar la composición de un portafolio de estudio, los analistas observa
                 answer: 'Las empresas cotizantes presentan sus estados contables trimestrales y anuales en la Autopista de la Información Financiera (AIF) de la Comisión Nacional de Valores (CNV) y en Bolsas y Mercados Argentinos (BYMA).'
             }
         ],
-        ctaLink: '/Cartera',
-        ctaText: 'Explorar Simulación de Cartera en Infopeso'
+        cartera: {
+            title: '¿Tenés YPF, Vista o Pampa?',
+            text: 'Agregalas a tu cartera y seguí cuánto pesan, cuánto se mueven en el día y cuándo presentan resultados.',
+            href: '/Cartera#agregar',
+            label: 'Agregar mis acciones',
+            secondary: { href: '/Cartera#simulador=YPFD.BA', label: 'Probar YPF en el simulador' },
+        }
     },
     {
         slug: 'riesgo-pais-argentina-que-es-como-se-calcula',
@@ -308,8 +341,11 @@ Permite comparar de forma estandarizada empresas de un mismo sector industrial i
                 answer: 'El Trailing P/E utiliza las ganancias históricas de los últimos cuatro trimestres, mientras que el Forward P/E se calcula sobre las estimaciones de beneficios futuros recopiladas por analistas.'
             }
         ],
-        ctaLink: '/Cartera',
-        ctaText: 'Calcular P/E Ponderado en Infopeso'
+        cartera: {
+            title: 'Calculá el P/E de tu cartera',
+            text: 'Cargá tus acciones y CEDEARs y mirá el P/E, el ROE y los dividendos ponderados por lo que pesa cada empresa.',
+            secondary: { href: '/Cartera#simulador', label: 'Probar en el simulador' },
+        }
     },
     {
         slug: 'brecha-cambiaria-argentina',

@@ -86,9 +86,19 @@ export default function EmpresasClient() {
                                 Ver ficha de {selectedCompany.name}
                             </Link>
                         )}
-                        <Link href="/Cartera" className="pulso-btn pulso-btn--primary">
-                            Simular en mi cartera
-                        </Link>
+                        {/* Lleva a la carga a mano con el ticker de la empresa elegida ya escrito */}
+                        {selectedCompany ? (
+                            <Link
+                                href={`/Cartera#agregar=${encodeURIComponent(selectedCompany.ticker ?? selectedCompany.symbol.replace(/\.BA$/, ''))}`}
+                                className="pulso-btn pulso-btn--primary"
+                            >
+                                Agregar {selectedCompany.ticker ?? selectedCompany.symbol.replace(/\.BA$/, '')} a mi cartera
+                            </Link>
+                        ) : (
+                            <Link href="/Cartera" className="pulso-btn pulso-btn--primary">
+                                Cargar mi cartera
+                            </Link>
+                        )}
                     </div>
                 </div>
             </header>

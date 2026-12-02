@@ -2,6 +2,7 @@ import RentaFijaClient from './RentaFijaClient';
 import Link from 'next/link';
 import { BOND_DATA, calculateBondMetrics } from '@/utils/bondCalculator';
 import { getBondPricing } from '@/lib/market';
+import CarteraCta from '@/components/CarteraCta';
 
 export const metadata = {
     title: 'Cotizaciones de Renta Fija — Bonos y Obligaciones Negociables',
@@ -60,6 +61,13 @@ export default async function Page() {
                     </table>
                 </div>
                 <p className="text-[11px] mt-2" style={{ color: 'var(--text-tertiary)' }}>Precios por 100 VN (BYMA vía data912). TIR y paridad son estimaciones informativas.</p>
+                <CarteraCta
+                    title="¿Tenés bonos?"
+                    text="Cargá tus AL30, GD30 o los que tengas y mirá el total de tu cartera en pesos y en dólares, junto con tus acciones y CEDEARs."
+                    href="/Cartera#agregar"
+                    label="Agregar mis bonos"
+                    style={{ marginBottom: 0 }}
+                />
             </section>
         </>
     );
