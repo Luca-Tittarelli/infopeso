@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="es-AR" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <!-- Short «Argentina LNG» (YPF) · Infopeso · 1080×1920 · 60,2 s
+         Escenas ajustadas a assets/audio/locucion.json (voz de Pablo, ElevenLabs). Música: musica.mjs (sintetizada).
+         Zonas: gráfica (220–1300) · subtítulos (1390–1540) · libre para la interfaz de la red (1540–1920).
+         Logo de YPF (assets/terceros/ypf-logo.svg, Wikimedia Commons, dominio público): identificación editorial,
+         solo en escenas 1 y 4, sobre placa crema y nunca junto al logo de Infopeso.
+         Guion y fuentes: contenido/borradores/2026-12-02-short-ypf-argentina-lng.md (versión 2). -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Geist+Mono:wght@400;500&display=block"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/pulso-video.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--ground-000); color: var(--ink); }
+      #root { position: relative; width: 100%; height: 100%; font-family: var(--font-display); background: var(--ground-000); }
+
+      .scene { position: absolute; inset: 0; overflow: hidden; background: var(--ground-000); }
+      .box { position: absolute; left: var(--safe-x); right: var(--safe-x); }
+      .tag { top: var(--safe-top); display: flex; align-items: center; gap: 16px; font-size: 30px; color: var(--ink-subtle); }
+      .tag img { width: 28px; height: auto; }
+      .lbl { font-size: 30px; color: var(--ink-subtle); margin-top: 22px; }
+      .swap { position: absolute; left: 0; right: 0; top: 0; }
+      .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+      /* Placa clara para el logo de YPF (resguardo alrededor, sin deformar ni recolorear) */
+      .plate { background: var(--ink); border-radius: 14px; display: flex; align-items: center; justify-content: center; }
+      .plate img { display: block; height: auto; }
+
+      /* 1 · Gancho */
+      #s1-plate { top: 300px; width: 380px; height: 140px; }
+      #s1-plate img { width: 290px; }
+      #s1-head { top: 500px; height: 420px; }
+      #s1-quote { font-size: 100px; }
+      #s1-hero { font-size: 190px; line-height: 0.92; font-weight: 800; letter-spacing: -0.05em; color: var(--up); }
+      #s1-mill { margin-top: 6px; }
+      .ship { position: absolute; left: var(--safe-x); width: 888px; height: 296px; overflow: visible; }
+      #s1 .ship { top: 990px; }
+
+      /* 2 · ¿Es mucho? */
+      #s2-pbi { top: 360px; }
+      #s2-pbi .v-hero { font-size: 200px; }
+      #pbi-flash { position: absolute; left: -32px; top: -20px; width: 560px; height: 220px; background: var(--surface-200); border-radius: 24px; opacity: 0; }
+      #s2-pbi .lbl { position: relative; }
+      #s2-pbi .lbl { margin-top: 14px; }
+      #bars { top: 720px; }
+      .bar-row { position: relative; height: 100px; margin-bottom: 34px; }
+      .bar-row .name { font-size: 28px; color: var(--ink-muted); }
+      .bar-row .track { position: absolute; left: 0; top: 46px; height: 46px; }
+      .bar-row .fill { position: absolute; left: 0; top: 0; height: 46px; border-radius: 4px; background: var(--ink-subtle); transform-origin: 0 50%; }
+      .bar-row .val { position: absolute; top: 40px; font-size: 46px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+      .bar-row.lng .name, .bar-row.lng .val { color: var(--up); }
+      .bar-row.lng .fill { background: var(--up); }
+      .bar-row .note { position: absolute; left: 0; top: 102px; font-size: 28px; color: var(--ink-subtle); }
+
+      /* 3 · Qué se hace */
+      #s3-temp { top: 330px; height: 340px; }
+      #s3-temp .v-hero { font-size: 220px; color: var(--ink-muted); }
+      #chips { top: 720px; display: flex; align-items: center; justify-content: space-between; }
+      .chip { font-size: 28px; padding: 16px 20px; border-radius: 10px; background: var(--surface-100); border: 2px solid var(--line); color: var(--ink-subtle); white-space: nowrap; }
+      .chip.on { color: var(--ink); border-color: var(--ink-subtle); background: var(--surface-200); }
+      .chip.cold.on { color: var(--down); border-color: var(--down); }
+      .arrow { font-family: var(--font-mono); font-size: 30px; color: var(--ink-subtle); }
+      #s3 .ship { top: 900px; }
+
+      /* 4 · Socios, fábricas flotantes, caño y 2030 */
+      #stack { top: 300px; height: 140px; display: flex; gap: 8px; }
+      .seg { height: 140px; border-radius: 14px; display: flex; align-items: center; justify-content: center; transform-origin: 0 50%; }
+      .seg.ypf { width: 314px; }
+      .seg.ypf img { width: 226px; }
+      .seg.other { width: 279px; background: var(--surface-200); border: 2px solid var(--line); font-size: 44px; color: var(--ink); }
+      #stack-cap { top: 462px; display: flex; gap: 8px; }
+      .scap { display: flex; flex-direction: column; gap: 4px; }
+      .scap .pct { font-size: 52px; line-height: 1.05; font-weight: 700; letter-spacing: -0.02em; }
+      .scap .who { font-size: 28px; line-height: 1.25; color: var(--ink-subtle); }
+      #s4-num { top: 640px; height: 300px; }
+      #s4-num .v-hero { font-size: 200px; }
+      #map { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
+      .maplbl { font-family: var(--font-mono); font-weight: 500; font-size: 28px; letter-spacing: 0.06em; fill: var(--ink-subtle); }
+
+      /* 5 · Por ahora, una firma */
+      #s5-txt { top: 640px; }
+      #s5-txt .v-sub { color: var(--ink); }
+
+      /* Subtítulos */
+      #caps { position: absolute; left: var(--safe-x); right: var(--safe-x); top: 1390px; height: 150px; }
+      .cap { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; opacity: 0; }
+      .cap span { color: var(--ink); font-size: 44px; line-height: 1.24; font-weight: 600; text-align: center; max-width: 888px; }
+
+      /* Placa de fuentes y aviso */
+      #placa { position: absolute; inset: 0; background: var(--ground-000); }
+      #placa .aviso { position: absolute; left: var(--safe-x); right: var(--safe-x); top: 700px; text-align: center; font-size: 52px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+      #fuentes { position: absolute; left: var(--safe-x); right: var(--safe-x); top: 1060px; text-align: center; font-size: 28px; line-height: 1.55; color: var(--ink-subtle); }
+      #refline { position: absolute; top: -12px; width: 0; height: 278px; border-left: 3px dashed var(--signal); opacity: 0; }
+
+      /* Logo mudo */
+      #outro { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 40px; align-items: center; justify-content: center; background: var(--ground-000); padding-bottom: 160px; }
+      #outro img { width: 560px; height: auto; }
+      #url { font-size: 32px; color: var(--ink-subtle); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="60.2" data-width="1080" data-height="1920">
+      <audio id="audio" class="clip" data-start="0" data-duration="60.2" data-track-index="9" data-volume="1" src="assets/audio/mezcla.mp3"></audio>
+
+      <!-- Barco metanero (se reutiliza en las escenas 1 y 3) -->
+      <template id="ship-tpl">
+        <svg class="ship" viewBox="0 0 600 200" data-layout-allow-overflow>
+          <line x1="-40" y1="178" x2="640" y2="178" stroke="var(--line)" stroke-width="3" />
+          <rect x="492" y="70" width="58" height="50" rx="3" fill="var(--surface-200)" stroke="var(--ink-subtle)" stroke-width="3" />
+          <rect x="512" y="48" width="18" height="22" fill="var(--surface-200)" stroke="var(--ink-subtle)" stroke-width="3" />
+          <g class="tanks">
+            <path d="M84 120 A44 44 0 0 1 172 120 Z" fill="var(--ground-000)" stroke="var(--ink-subtle)" stroke-width="4" />
+            <path d="M188 120 A44 44 0 0 1 276 120 Z" fill="var(--ground-000)" stroke="var(--ink-subtle)" stroke-width="4" />
+            <path d="M292 120 A44 44 0 0 1 380 120 Z" fill="var(--ground-000)" stroke="var(--ink-subtle)" stroke-width="4" />
+            <path d="M396 120 A44 44 0 0 1 484 120 Z" fill="var(--ground-000)" stroke="var(--ink-subtle)" stroke-width="4" />
+          </g>
+          <g class="liquid" opacity="0">
+            <path d="M84 120 A44 44 0 0 1 172 120 Z" fill="var(--down)" />
+            <path d="M188 120 A44 44 0 0 1 276 120 Z" fill="var(--down)" />
+            <path d="M292 120 A44 44 0 0 1 380 120 Z" fill="var(--down)" />
+            <path d="M396 120 A44 44 0 0 1 484 120 Z" fill="var(--down)" />
+          </g>
+          <path d="M20 120 L580 120 L548 176 L56 176 Z" fill="var(--surface-200)" stroke="var(--ink-subtle)" stroke-width="3" stroke-linejoin="round" />
+        </svg>
+      </template>
+
+      <!-- 1 · Gancho (cuadro 0 = miniatura: el titular atribuido ya está en pantalla) -->
+      <div id="s1" class="scene clip" data-start="0" data-duration="12.85" data-track-index="2">
+        <div class="box tag v-label">Argentina LNG · FID 27/11/2026</div>
+        <div id="s1-plate" class="box plate" style="right: auto"><img src="assets/terceros/ypf-logo.svg" alt="YPF" /></div>
+        <div id="s1-head" class="box">
+          <div id="s1-a" class="swap">
+            <div id="s1-quote" class="v-title">«La mayor inversión de la historia argentina»</div>
+            <div class="lbl v-label">Así la llamó el ministro Luis Caputo</div>
+          </div>
+          <div id="s1-b" class="swap" style="opacity: 0">
+            <div id="s1-hero" class="num">US$ 50.750</div>
+            <div id="s1-mill" class="v-title">millones</div>
+            <div class="lbl v-label">Inversión total · a repartir en 24 años</div>
+          </div>
+        </div>
+        <div class="ship-slot"></div>
+      </div>
+
+      <!-- 2 · ¿Es mucho? Barras a la misma escala, desde cero -->
+      <div id="s2" class="scene clip" data-start="12.6" data-duration="13.45" data-track-index="3">
+        <div class="box v-title" style="top: var(--safe-top)">¿Es mucho?</div>
+        <div id="s2-pbi" class="box" data-in="13.9">
+          <div id="pbi-flash"></div>
+          <div class="v-hero num" style="position: relative">≈ 7 %</div>
+          <div class="lbl v-label">Del PBI de un año · FMI, proyección 2026</div>
+        </div>
+        <div id="bars" class="box"></div>
+      </div>
+
+      <!-- 3 · Qué se hace: gas → −162 °C → líquido → barco -->
+      <div id="s3" class="scene clip" data-start="25.85" data-duration="9.55" data-track-index="2">
+        <div class="box tag v-label">Vaca Muerta · gas para exportar</div>
+        <div id="s3-temp" class="box">
+          <div id="temp" class="v-hero num">15 °C</div>
+          <div class="lbl v-label" style="position: relative; height: 40px">
+            <span id="t-l1" class="swap">Gas natural · temperatura ambiente</span>
+            <span id="t-l2" class="swap" style="opacity: 0">Gas natural licuado · GNL</span>
+          </div>
+        </div>
+        <div id="chips" class="box">
+          <span class="chip v-label" id="c1">Gas</span><span class="arrow">→</span>
+          <span class="chip v-label cold" id="c2">−162 °C</span><span class="arrow">→</span>
+          <span class="chip v-label" id="c3">Líquido</span><span class="arrow">→</span>
+          <span class="chip v-label" id="c4">Barco</span>
+        </div>
+        <div class="ship-slot"></div>
+      </div>
+
+      <!-- 4 · Socios, dos fábricas flotantes, caño de 524 km y 2030 -->
+      <div id="s4" class="scene clip" data-start="35.4" data-duration="16.55" data-track-index="3">
+        <div class="box tag v-label">Socios · Argentina LNG</div>
+        <div id="stack" class="box">
+          <div class="seg ypf plate" id="seg1"><img src="assets/terceros/ypf-logo.svg" alt="YPF" /></div>
+          <div class="seg other v-label" id="seg2">Eni</div>
+          <div class="seg other v-label" id="seg3">XRG</div>
+        </div>
+        <div id="stack-cap" class="box">
+          <div class="scap" id="cap1" style="width: 314px"><span class="pct num">36 %</span><span class="who v-label">Argentina</span></div>
+          <div class="scap" id="cap2" style="width: 279px"><span class="pct num">32 %</span><span class="who v-label">Italia</span></div>
+          <div class="scap" id="cap3" style="width: 279px"><span class="pct num">32 %</span><span class="who v-label">Abu Dabi<br />ADNOC</span></div>
+        </div>
+        <div id="s4-num" class="box">
+          <div id="n-a" class="swap" style="opacity: 0"><div class="v-hero num">2</div><div class="lbl v-label">Fábricas flotantes de GNL</div></div>
+          <div id="n-b" class="swap" style="opacity: 0"><div id="km" class="v-hero num">524 km</div><div class="lbl v-label">Gasoducto nuevo · 48 pulgadas</div></div>
+          <div id="n-c" class="swap" style="opacity: 0"><div class="v-hero num">2030</div><div class="lbl v-label">Primera fábrica · la segunda, un año después</div></div>
+        </div>
+        <svg id="map" viewBox="0 0 1080 1920" data-layout-allow-overlap data-layout-allow-overflow>
+          <path id="pipe" d="M150 1060 C 420 1060, 520 1200, 770 1200" fill="none" stroke="var(--ink-muted)" stroke-width="7" stroke-linecap="round" />
+          <circle id="pt-nqn" cx="150" cy="1060" r="14" fill="var(--ink)" />
+          <text id="lb-nqn" x="96" y="1018" class="maplbl">NEUQUÉN · VACA MUERTA</text>
+          <g id="sea">
+            <line x1="720" y1="1214" x2="984" y2="1214" stroke="var(--line)" stroke-width="4" />
+            <text x="984" y="1258" class="maplbl" text-anchor="end">GOLFO SAN MATÍAS · RÍO NEGRO</text>
+          </g>
+          <g id="flng1">
+            <rect x="784" y="1186" width="84" height="26" rx="3" fill="var(--surface-200)" stroke="var(--ink-subtle)" stroke-width="3" />
+            <rect x="796" y="1156" width="22" height="30" fill="var(--surface-200)" stroke="var(--ink-subtle)" stroke-width="3" />
+            <rect x="830" y="1140" width="14" height="46" fill="var(--surface-200)" stroke="var(--ink-subtle)" stroke-width="3" />
+          </g>
+          <g id="flng2">
+            <rect x="890" y="1186" width="84" height="26" rx="3" fill="var(--surface-200)" stroke="var(--ink-subtle)" stroke-width="3" />
+            <rect x="902" y="1156" width="22" height="30" fill="var(--surface-200)" stroke="var(--ink-subtle)" stroke-width="3" />
+            <rect x="936" y="1140" width="14" height="46" fill="var(--surface-200)" stroke="var(--ink-subtle)" stroke-width="3" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- 5 · Por ahora, es una firma (el momento más quieto) -->
+      <div id="s5" class="scene clip" data-start="51.8" data-duration="4.25" data-track-index="2">
+        <div id="s5-txt" class="box">
+          <div class="v-label" style="color: var(--ink-subtle); font-size: 30px" data-in="52.05">FID · 27/11/2026</div>
+          <div class="v-sub" style="margin-top: 24px" data-in="52.35">Decisión final de inversión: firmada.</div>
+          <div class="v-label" style="color: var(--ink-subtle); font-size: 30px; margin-top: 24px" data-in="53.4">Obras: por construir</div>
+        </div>
+      </div>
+
+      <!-- Subtítulos -->
+      <div id="caps" class="clip" data-start="0" data-duration="55.95" data-track-index="5"></div>
+
+      <!-- Fuentes y aviso -->
+      <div id="placa" class="clip" data-start="55.95" data-duration="2.0" data-track-index="6">
+        <span class="aviso">No es recomendación de inversión.</span>
+      </div>
+
+      <!-- Fuentes: entran durante la escena 5 y siguen en la placa del aviso -->
+      <div id="fuentes" class="clip v-label" data-start="54" data-duration="3.95" data-track-index="8">Fuentes: YPF (CNV) · FMI · BCRA · OE Digital · EIA · Forbes Arg. · 02/12/2026</div>
+
+      <!-- Logo mudo (sin YPF: no debe parecer una alianza) -->
+      <div id="outro" class="clip" data-start="57.9" data-duration="2.3" data-track-index="7">
+        <img src="assets/logo-principal-sobre-oscuro.svg" alt="Infopeso" />
+        <span id="url" class="v-label">infopeso.com.ar</span>
+      </div>
+    </div>
+
+    <script>
+      const fmt = (v) => new Intl.NumberFormat("es-AR").format(Math.round(v));
+      const tl = gsap.timeline({ paused: true });
+
+      // Barco en las escenas 1 y 3
+      document.querySelectorAll(".ship-slot").forEach((slot) => {
+        slot.replaceWith(document.getElementById("ship-tpl").content.cloneNode(true));
+      });
+
+      // ─── Fundidos entre escenas ─────────────────────────────────────────────────────────────
+      ["#s2", "#s3", "#s4", "#s5", "#placa", "#outro"].forEach((id) => {
+        const t = Number(document.querySelector(id).dataset.start);
+        tl.fromTo(id, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power1.out" }, t);
+      });
+
+      // ─── Subtítulos (arreglo CAPS de locucion.json) ─────────────────────────────────────────
+      const CAPS = [
+        [0, 6.08, "El viernes, YPF anunció lo que el Gobierno llama la mayor inversión de la historia argentina."],
+        [6.64, 12.48, "US$ 50.750 millones, a repartir en 24 años."],
+        [12.72, 17.92, "¿Es mucho? Es casi el 7 % de todo lo que produce el país en un año."],
+        [18.4, 20.88, "Más que todas las reservas del Banco Central."],
+        [21.36, 25.64, "Y la gran ampliación de gas de Qatar costó menos de US$ 30.000 millones."],
+        [25.92, 29.6, "¿Y qué se va a hacer? Exportar en barco el gas de Vaca Muerta."],
+        [30, 35.04, "Para eso se lo enfría a −162 °C, hasta que se hace líquido."],
+        [35.52, 43.04, "YPF, la italiana Eni y XRG, de Abu Dabi, van a poner dos fábricas flotantes frente a Río Negro."],
+        [43.44, 47.56, "Y un caño nuevo de 524 km desde Neuquén."],
+        [47.84, 51.76, "Si se cumple el plan, la primera arranca en 2030."],
+        [51.84, 55.84, "Por ahora, es una firma. Lo demás hay que construirlo."],
+      ];
+      const caps = document.getElementById("caps");
+      CAPS.forEach(([a, b, text]) => {
+        const el = document.createElement("div");
+        el.className = "cap";
+        el.innerHTML = "<span></span>";
+        el.firstChild.textContent = text;
+        caps.appendChild(el);
+        tl.set(el, { opacity: 1 }, a).set(el, { opacity: 0 }, b);
+      });
+
+      // ─── 1 · Gancho ─────────────────────────────────────────────────────────────────────────
+      // El logo de YPF entra cuando la voz nombra a la empresa (≈ 0,8 s).
+      tl.fromTo("#s1-plate", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.55)
+        .fromTo("#s1 .ship", { x: 90 }, { x: -60, duration: 12.85, ease: "none" }, 0)
+        .to("#s1-a", { opacity: 0, y: -24, duration: 0.3, ease: "power2.in" }, 6.3)
+        .fromTo("#s1-b", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 6.64);
+      const hero = document.getElementById("s1-hero");
+      const h = { v: 0 };
+      tl.fromTo(h, { v: 0 }, { v: 50750, duration: 1.8, ease: "power2.out", onUpdate: () => (hero.textContent = "US$ " + fmt(h.v)) }, 6.7);
+
+      // ─── 2 · Barras a la misma escala, desde cero (máximo = Argentina LNG) ──────────────────
+      const BARS = [
+        // [nombre, valor en millones de US$, clase, entrada, nota]
+        ["Argentina LNG", 50750, "lng", 18.4, ""],
+        ["Reservas del BCRA · 27/11", 48706, "", 19.05, ""],
+        ["Qatar North Field East (2021)", 28750, "", 21.5, "Alcance distinto · dato de 2021"],
+      ];
+      const MAXW = 540;
+      const bars = document.getElementById("bars");
+      BARS.forEach(([name, v, cls, t, note]) => {
+        const w = (v / 50750) * MAXW;
+        const row = document.createElement("div");
+        row.className = "bar-row " + cls;
+        row.innerHTML =
+          `<div class="name v-label"></div><div class="track" style="width:${w}px"><div class="fill" style="width:${w}px"></div></div>` +
+          `<div class="val num" style="left:${w + 22}px">US$ ${fmt(v)} M</div>` +
+          (note ? `<div class="note v-label">${note}</div>` : "");
+        row.querySelector(".name").textContent = name;
+        bars.appendChild(row);
+        const val = row.querySelector(".val");
+        const c = { v: 0 };
+        tl.fromTo(row, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power1.out" }, t)
+          .fromTo(row.querySelector(".fill"), { scaleX: 0 }, { scaleX: 1, duration: 0.7, ease: "power3.out" }, t)
+          .fromTo(c, { v: 0 }, { v, duration: 0.7, ease: "power3.out", onUpdate: () => (val.textContent = `US$ ${fmt(c.v)} M`) }, t);
+        if (note) tl.fromTo(row.querySelector(".note"), { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power1.out" }, 23.3);
+      });
+      // Línea de referencia en el valor de Argentina LNG: las reservas quedan apenas por debajo.
+      const ref = document.createElement("div");
+      ref.id = "refline";
+      ref.style.left = MAXW + "px";
+      bars.appendChild(ref);
+      tl.fromTo(ref, { opacity: 0, scaleY: 0, transformOrigin: "50% 0%" }, { opacity: 0.8, scaleY: 1, duration: 0.6, ease: "power3.out" }, 19.95);
+      // Cierre de la comparación: queda resaltada solo la barra de Argentina LNG.
+      tl.to("#bars .bar-row:not(.lng), #s2-pbi", { opacity: 0.45, duration: 0.6, ease: "power1.out" }, 24.6);
+      tl.fromTo("#pbi-flash", { opacity: 0 }, { opacity: 1, duration: 0.15, ease: "power1.out" }, 16.1)
+        .to("#pbi-flash", { opacity: 0, duration: 0.45, ease: "power1.out" }, 16.25);
+
+      // ─── 3 · Gas → −162 °C → líquido → barco ───────────────────────────────────────────────
+      const temp = document.getElementById("temp");
+      const tc = { v: 15 };
+      const showT = () => {
+        const r = Math.round(tc.v);
+        temp.textContent = (r < 0 ? "−" : "") + Math.abs(r) + " °C";
+      };
+      tl.fromTo("#s3-temp", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 26.1)
+        .fromTo("#chips", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power1.out" }, 26.2)
+        .set("#c1", { className: "chip v-label on" }, 27.0)
+        .fromTo("#s3 .ship", { x: -160, opacity: 0 }, { x: 0, opacity: 1, duration: 1.2, ease: "power3.out" }, 28.2)
+        .fromTo(tc, { v: 15 }, { v: -162, duration: 1.7, ease: "power2.out", onUpdate: showT }, 30.7)
+        .to("#temp", { color: "var(--down)", duration: 0.5, ease: "power1.out" }, 30.9)
+        .set("#c2", { className: "chip v-label cold on" }, 30.8)
+        .to("#t-l1", { opacity: 0, duration: 0.25 }, 33.6)
+        .fromTo("#t-l2", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power1.out" }, 33.8)
+        .set("#c3", { className: "chip v-label on" }, 33.8)
+        .to("#s3 .liquid", { opacity: 1, duration: 0.6, ease: "power1.out" }, 33.8)
+        .set("#c4", { className: "chip v-label on" }, 34.4)
+        .to("#s3 .ship", { x: 140, duration: 1.2, ease: "power2.in" }, 34.4);
+
+      // ─── 4 · Socios: cada tramo entra cuando la voz lo nombra ──────────────────────────────
+      [["#seg1", "#cap1", 35.65], ["#seg2", "#cap2", 37.0], ["#seg3", "#cap3", 37.6]].forEach(([s, c, t]) => {
+        tl.fromTo(s, { opacity: 0, scaleX: 0.6 }, { opacity: 1, scaleX: 1, duration: 0.45, ease: "power3.out" }, t)
+          .fromTo(c, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, t + 0.15);
+      });
+      tl.fromTo("#sea", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 39.5)
+        .fromTo("#n-a", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 39.8)
+        .fromTo("#flng1", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 39.8)
+        .fromTo("#flng2", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 40.1)
+        .fromTo("#lb-nqn", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 41.6)
+        .fromTo("#pt-nqn", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 41.6)
+        .to("#n-a", { opacity: 0, y: -20, duration: 0.25, ease: "power2.in" }, 43.2)
+        .fromTo("#n-b", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 43.4);
+      const pipe = document.getElementById("pipe");
+      const PL = pipe.getTotalLength();
+      gsap.set(pipe, { strokeDasharray: PL, strokeDashoffset: PL });
+      tl.fromTo(pipe, { opacity: 0 }, { opacity: 1, duration: 0.1 }, 43.5).to(pipe, { strokeDashoffset: 0, duration: 2.4, ease: "power2.out" }, 43.5);
+      const km = document.getElementById("km");
+      const kc = { v: 0 };
+      tl.fromTo(kc, { v: 0 }, { v: 524, duration: 2.4, ease: "power2.out", onUpdate: () => (km.textContent = fmt(kc.v) + " km") }, 43.5)
+        .to("#n-b", { opacity: 0, y: -20, duration: 0.25, ease: "power2.in" }, 47.6)
+        .fromTo("#n-c", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 47.9)
+        .to("#flng1 rect", { stroke: "var(--ink)", duration: 0.5, ease: "power1.out" }, 49.6); // «la primera arranca»
+
+      // ─── Entradas genéricas: data-in en segundos del video ──────────────────────────────────
+      document.querySelectorAll("[data-in]").forEach((el) => {
+        tl.fromTo(el, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, Number(el.dataset.in));
+      });
+
+      // ─── Cierre ─────────────────────────────────────────────────────────────────────────────
+      tl.to("#s5-txt", { opacity: 0, duration: 0.2, ease: "power1.in" }, 55.8);
+      tl.fromTo("#fuentes", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power1.out" }, 54.0);
+      tl.fromTo("#outro img", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.55, ease: "expo.out" }, 57.95)
+        .fromTo("#url", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power1.out" }, 58.0);
+
+      [["#s1", 12.38], ["#s2", 25.63], ["#s3", 35.18], ["#s4", 51.58]].forEach(([id, t]) => {
+        tl.to(id + " > *", { opacity: 0, duration: 0.2, ease: "power1.in" }, t);
+      });
+
+      tl.set({}, {}, 60.2); // fija la duración total
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

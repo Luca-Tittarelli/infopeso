@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es-AR" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <!-- CATÁLOGO de piezas 3D (referencia, no es un video): una pieza cada 2 s, 30 s. Muestra la llamada mínima de cada PZ.*.
+         Para verlo: copialo a la raíz de un proyecto de prueba (fuera de la plantilla) y cambiá ../assets por assets; un proyecto no admite dos HTML raíz con data-composition-id. Contact sheets ya hechos: catalogo-piezas-*.jpg -->
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Geist+Mono:wght@400;500&display=block" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/pulso-video.css" />
+    <link rel="stylesheet" href="../assets/capa2d.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="../assets/vendor/three.min.js"></script>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="30" data-width="1080" data-height="1920">
+      <canvas id="gl" class="clip" data-layout-allow-overflow width="1080" height="1920" data-start="0" data-duration="30" data-track-index="1"></canvas>
+      <div id="pins" class="clip" data-start="0" data-duration="30" data-track-index="2"></div>
+      <div id="lab" class="escena clip" data-start="0" data-duration="30" data-track-index="3"><div class="tag v-label"><i class="tri-ico"></i><span id="lab-t"></span></div></div>
+    </div>
+    <script src="../assets/js/motor3d.js"></script>
+    <script src="../assets/js/piezas.js"></script>
+    <script src="../assets/js/capa2d.js"></script>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      const D = 2;
+      const lista = [];
+      const pieza = (nombre, fn, tgt, r, h, setOpts) => lista.push({ nombre, fn, tgt, r, h, setOpts });
+      pieza("chip + pistas", (s, S) => { const p = PZ.pistas(), c = PZ.chip({ entra: s }); S.scene.add(p.grupo, c.grupo); return (t) => { p.update(t); c.update(t); }; }, [0, 1.4, 0], 10, 7);
+      pieza("columnas", (s, S) => { const c = PZ.columnas({ valores: [3, 5, 8, 9], contorno: [3], t0: s + 0.1, dur: 0.8, escalon: 0.25 }); S.scene.add(c.grupo); mkPin(S, s + 1, s + 2, "Etiqueta", "hot", (t) => c.tope(2, t)); return c.update; }, [0, 3.4, 0], 17, 3);
+      pieza("grilla", (s, S) => { const g = PZ.grilla({ encendidas: 35, t0: s + 0.1, dur: 1.0 }); S.scene.add(g.grupo); return g.update; }, [0, 0, 0.4], 9.5, 14);
+      pieza("billete", (s, S) => { const b = PZ.billete({ parte: 0.6, entra: s, t0: s + 0.9 }); S.scene.add(b.grupo); mkPin(S, s + 1.2, s + 2, "Parte A", "hot", () => b.puntoA()); return b.update; }, [0, 2.3, 0], 9.4, 0.6);
+      pieza("oro + pala", (s, S) => { PZ.sueloRugoso(S.scene); const o = PZ.oro(); S.scene.add(o.grupo); return o.update; }, [0, 1.9, 0], 8, 2, { piso: null });
+      pieza("racks", (s, S) => { const r = PZ.racks({ filas: 2, columnas: 3, apilar: { t0: s }, encender: { t0: s + 1.0 }, tambalear: { t0: s + 1.1 } }); S.scene.add(r.grupo); return r.update; }, [0, 2.2, 0], 14, 5);
+      pieza("joystick", (s, S) => { const j = PZ.joystick({ cae: s + 0.2 }); S.scene.add(j.grupo); return j.update; }, [0, 1.2, 0], 7, 3);
+      pieza("linea de tiempo", (s, S) => { const l = PZ.lineaDeTiempo({ hitos: [{ etiqueta: "0001", t: s + 0.2 }, { etiqueta: "0002", t: s + 0.7 }, { etiqueta: "0003", t: s + 1.2 }] }); S.scene.add(l.grupo); return l.update; }, [6, 1.2, 0], 15, 5);
+      pieza("placa de capitulo", (s, S) => { const p = PZ.placaCapitulo({ texto: "07", t0: s }); S.scene.add(p.grupo); return p.update; }, [0, 2.1, 0], 10.5, 1.6);
+      pieza("flechas", (s, S) => { const a = PZ.flecha({ t0: s + 0.2 }), b = PZ.flecha({ sentido: "baja", t0: s + 0.5 }); b.grupo.position.x = 3.2; S.scene.add(a.grupo, b.grupo); return (t) => { a.update(t); b.update(t); }; }, [1.6, 2, 0], 10, 2);
+      pieza("tarjetas", (s, S) => { const c = PZ.tarjetas({ items: [{ num: "PUNTO 1", titulo: "Título de ejemplo" }, { num: "PUNTO 2", titulo: "Otro título" }, { num: "PUNTO 3", titulo: "Tercero" }], t0: s, focos: [s + 1.1] }); S.scene.add(c.grupo); return c.update; }, [0, 2.5, 0], 14, 3);
+      pieza("silla", (s, S) => { atenuarLuces(S, 0.4); const c = PZ.silla(); S.scene.add(c.grupo); return c.update; }, [0, 1.6, 0], 8, 2.4);
+      pieza("fabrica", (s, S) => { const f = PZ.fabrica({ cartel: "CARTEL" }); S.scene.add(f.grupo); return f.update; }, [0, 2, 0], 13, 4);
+      pieza("muralla", (s, S) => { const m = PZ.muralla({ suben: [s + 0.2, s + 0.4, s + 0.6, s + 0.8], resaltes: [s + 1.1] }); S.scene.add(m.grupo); return m.update; }, [0, 1.5, 0], 15.5, 3.6);
+      pieza("monedas", (s, S) => { const m = PZ.monedas({ desde: V(-4, 2.5, 0), hasta: V(4, 0.6, 0), t0: s }); S.scene.add(m.grupo); return m.update; }, [0, 1.5, 0], 10, 3);
+      const T = [];
+      const labT = document.getElementById("lab-t");
+      lista.forEach((p, i) => {
+        const s = i * D;
+        const S = mkSet(p.setOpts || {});
+        const up = p.fn(s, S);
+        const keys = [K(s, p.tgt, 0.2, p.r, p.h), K(s + D, p.tgt, 0.55, p.r, p.h)];
+        S.draw = (t, t0) => { up(t); return camPath(S, t, keys, t0); };
+        T.push([s, S]);
+        tl.call(() => (labT.textContent = (i + 1) + " · " + p.nombre), [], s + 0.001);
+      });
+      labT.textContent = "1 · " + lista[0].nombre;
+      tomas(T);
+      atar3D(tl, 30);
+      tl.set({}, {}, 30);
+      window.__timelines = { main: tl };
+      tl.seek(0);
+    </script>
+  </body>
+</html>

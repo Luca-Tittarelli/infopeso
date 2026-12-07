@@ -1,0 +1,1080 @@
+<!doctype html>
+<html lang="es-AR" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <!-- Short «¿De dónde saca la plata Nvidia?» · Infopeso · 1080×1920 · 52,3 s
+         Escenas ajustadas a assets/audio/locucion.json (voz de Lionel, Eleven v4). Música: musica.mjs (sintetizada).
+         3D con three.js r159 local (assets/vendor/three.min.js, MIT, three-LICENSE.txt). Un solo canvas WebGL a pantalla
+         completa; draw3D(t) se llama desde el onUpdate de un tween de la timeline: cada cuadro depende solo del tiempo
+         (sin requestAnimationFrame, sin Math.random: el azar sale de un generador con semilla fija).
+         Zonas: texto (220–800) · 3D (700–1380) · subtítulos (1380–1550) · libre para la interfaz (1550–1920).
+         Guion y fuentes: contenido/borradores/2026-12-04-short-nvidia-como-gana-plata.md -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Geist+Mono:wght@400;500&display=block"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/pulso-video.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="assets/vendor/three.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--ground-000); color: var(--ink); }
+      #root { position: relative; width: 100%; height: 100%; font-family: var(--font-display); background: var(--ground-000); overflow: hidden; }
+
+      #gl { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; display: block; z-index: 1; }
+      .scene { position: absolute; inset: 0; z-index: 2; }
+      .box { position: absolute; left: var(--safe-x); right: var(--safe-x); }
+      .tag { top: var(--safe-top); display: flex; align-items: center; gap: 16px; font-size: 30px; color: var(--ink-muted); }
+      .tri-ico { display: inline-block; width: 28px; height: 25px; background: url(assets/isotipo-triangulo.svg) center / contain no-repeat; }
+      .lbl { font-size: 32px; color: var(--ink-muted); }
+      .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .swap { position: absolute; left: 0; right: 0; top: 0; }
+      .cur { font-size: 0.42em; letter-spacing: -0.02em; vertical-align: 0.12em; }
+
+      /* Etiquetas ancladas a puntos 3D */
+      .pin {
+        position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); white-space: nowrap; opacity: 0;
+        font-size: 28px; color: var(--ink); padding: 8px 14px; border-radius: 8px; background: var(--ground-000); border: 2px solid var(--line);
+        text-align: center;
+      }
+      .pin.hot { color: var(--signal-text); border-color: var(--signal); }
+      .pin.dim { color: var(--ink-subtle); }
+
+      /* 1 · Gancho */
+      #s1-hero { top: 290px; }
+      #s1-hero .lbl { margin-bottom: 8px; }
+      #roll { font-size: 210px; line-height: 1; }
+      #s1-day { margin-top: 10px; color: var(--ink); }
+      #strike { position: absolute; left: 0; top: 0; width: 420px; height: 16px; margin: -8px 0 0 -210px; background: var(--ink); border-radius: 8px; transform-origin: 50% 50%; opacity: 0; }
+      #s1-game { position: absolute; left: 0; top: 0; transform: translate(-50%, 0); white-space: nowrap; font-size: 30px; color: var(--ink-muted); opacity: 0; }
+      #s1-game s { text-decoration-thickness: 4px; text-decoration-color: var(--ink); }
+
+      /* 2 · Pregunta */
+      #s2-q { top: 290px; font-size: 128px; text-align: center; }
+
+      /* 3 · Facturación */
+      #s3-head { top: 290px; }
+      #s3-cnt { font-size: 180px; line-height: 1; }
+      #s3-head .lbl { margin-top: 14px; }
+      #s3-badge { display: inline-flex; align-items: center; gap: 14px; margin-top: 26px; font-size: 32px; color: var(--signal-text); padding: 10px 18px; border: 2px solid var(--signal); border-radius: 10px; opacity: 0; }
+
+      /* 4 · 93 de cada 100 */
+      #s4-head { top: 280px; display: flex; align-items: flex-end; gap: 30px; }
+      #s4-n { font-size: 280px; line-height: 0.86; }
+      #s4-head .lbl { padding-bottom: 22px; line-height: 1.3; color: var(--ink); }
+      #legend { top: 560px; display: flex; gap: 40px; font-size: 30px; color: var(--ink-muted); }
+      #legend span { display: inline-flex; align-items: center; gap: 12px; }
+      #legend i { display: inline-block; width: 26px; height: 26px; border-radius: 4px; }
+
+      /* 5 y 9 · Fiebre del oro */
+      #s5-head { top: 290px; height: 300px; }
+      #s5-head .v-title { font-size: 112px; }
+      #s9-q { top: 280px; font-size: 104px; text-align: center; }
+
+      /* 6 · Gigantes de la nube */
+      #s6-head { top: 290px; height: 330px; }
+      #s6-head .v-title { font-size: 112px; }
+      #s6-n { font-size: 240px; line-height: 0.9; }
+      #s6-b .lbl { margin-top: 18px; color: var(--ink); }
+
+      /* 7 · Margen */
+      #s7-head { top: 290px; }
+      #s7-cnt { font-size: 230px; line-height: 0.95; margin-top: 10px; }
+      #s7-sub { margin-top: 6px; color: var(--ink); opacity: 0; }
+
+      /* 8 · Riesgo */
+      #s8-head { top: 290px; }
+      #s8-subs { position: relative; height: 80px; margin-top: 18px; }
+      #s8-subs .v-sub { color: var(--ink-muted); }
+
+      /* Transición: panel que barre la pantalla con el ▲ */
+      #wipe { position: absolute; inset: 0; z-index: 5; background: var(--surface-100); display: flex; align-items: center; justify-content: center; }
+      #wipe .tri-ico { width: 120px; height: 106px; }
+
+      /* Subtítulos */
+      #caps { position: absolute; left: var(--safe-x); right: var(--safe-x); top: 1385px; height: 165px; z-index: 6; }
+      .cap { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; opacity: 0; }
+      .cap span { color: var(--ink); font-size: 44px; line-height: 1.24; font-weight: 600; text-align: center; max-width: 888px; padding: 4px 14px; border-radius: 10px; background: var(--ground-000); }
+
+      /* Placa de fuente y aviso */
+      #placa { position: absolute; inset: 0; background: var(--ground-000); z-index: 7; }
+      #placa .aviso { position: absolute; left: var(--safe-x); right: var(--safe-x); top: 640px; text-align: center; font-size: 56px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+      #fuente { position: absolute; left: var(--safe-x); right: var(--safe-x); top: 860px; text-align: center; font-size: 30px; line-height: 1.6; color: var(--ink-subtle); }
+      #placa .tri-ico { position: absolute; left: 50%; top: 520px; width: 44px; height: 39px; margin-left: -22px; }
+
+      /* Logo */
+      #outro { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 40px; align-items: center; justify-content: center; background: var(--ground-000); padding-bottom: 160px; z-index: 8; }
+      #outro img { width: 560px; height: auto; }
+      #url { font-size: 32px; color: var(--ink-subtle); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="52.3" data-width="1080" data-height="1920">
+      <audio id="audio" class="clip" data-start="0" data-duration="52.3" data-track-index="9" data-volume="1" src="assets/audio/mezcla.mp3"></audio>
+
+      <canvas id="gl" class="clip" data-layout-allow-overflow width="1080" height="1920" data-start="0" data-duration="45.9" data-track-index="1"></canvas>
+
+      <!-- 1 · Gancho (cuadro 0 = miniatura: la cifra real ya está en pantalla) -->
+      <div id="s1" class="scene clip" data-start="0" data-duration="6.28" data-track-index="2">
+        <div class="box tag v-label"><i class="tri-ico"></i>Nvidia · 3.er trim. fiscal 2027</div>
+        <div id="s1-hero" class="box">
+          <div class="lbl v-label">Gana más de</div>
+          <div id="roll" class="v-hero num">US$ <span id="roll-n">700</span> M</div>
+          <div id="s1-day" class="v-sub">por día, de ganancia</div>
+        </div>
+        <div id="strike"></div>
+        <div id="s1-game" class="v-label"><s>Placas de video para jugar</s></div>
+      </div>
+
+      <!-- 2 · ¿De dónde saca la plata? -->
+      <div id="s2" class="scene clip" data-start="6.28" data-duration="1.56" data-track-index="3">
+        <div id="s2-q" class="box v-title">¿De dónde saca la plata?</div>
+      </div>
+
+      <!-- 3 · Facturación -->
+      <div id="s3" class="scene clip" data-start="7.84" data-duration="6.92" data-track-index="2">
+        <div class="box tag v-label"><i class="tri-ico"></i>Facturación · 3 meses</div>
+        <div id="s3-head" class="box" style="top: 290px">
+          <div id="s3-cnt" class="v-hero num"><span class="cur">US$</span> <span id="s3-n">0</span> <span class="cur">M</span></div>
+          <div class="lbl v-label">Trimestre 27/07 – 25/10/2026</div>
+        </div>
+        <div class="box" style="top: 560px"><div id="s3-badge" class="v-label"><span>▲</span>+103 % · El doble</div></div>
+        <div id="pin-old" class="pin v-label dim">Un año antes<br />US$ 57.000 M</div>
+        <div id="pin-new" class="pin v-label hot">Ahora</div>
+      </div>
+
+      <!-- 4 · 93 de cada 100 -->
+      <div id="s4" class="scene clip" data-start="14.76" data-duration="6.48" data-track-index="3">
+        <div id="s4-head" class="box">
+          <div id="s4-n" class="v-hero num">0</div>
+          <div class="lbl v-label">de cada<br />100 dólares</div>
+        </div>
+        <div id="legend" class="box v-label">
+          <span id="lg-dc"><i style="background: var(--signal)"></i>Centros de datos</span>
+          <span id="lg-rest"><i style="background: var(--ink-subtle)"></i>Resto</span>
+        </div>
+        <div id="s4-ai" class="box v-label lbl" style="top: 640px; color: var(--ink)">Chips de inteligencia artificial</div>
+      </div>
+
+      <!-- 5 · Fiebre del oro -->
+      <div id="s5" class="scene clip" data-start="21.24" data-duration="4.8" data-track-index="2">
+        <div class="box tag v-label"><i class="tri-ico"></i>Como en la fiebre del oro</div>
+        <div id="s5-head" class="box">
+          <div id="s5-a" class="swap v-title">Todos buscan oro.</div>
+          <div id="s5-b" class="swap v-title" style="opacity: 0">Nvidia vende las palas.</div>
+        </div>
+      </div>
+
+      <!-- 6 · Gigantes de la nube -->
+      <div id="s6" class="scene clip" data-start="26.04" data-duration="6.18" data-track-index="3">
+        <div id="s6-head" class="box">
+          <div id="s6-a" class="swap v-title">¿Quién compra las palas?</div>
+          <div id="s6-b" class="swap" style="opacity: 0">
+            <div id="s6-n" class="v-hero num">0 %</div>
+            <div class="lbl v-label">de lo que factura Nvidia</div>
+          </div>
+        </div>
+        <div id="pin-cloud" class="pin v-label hot">Gigantes de la nube · 52 %</div>
+        <div id="pin-rest" class="pin v-label dim">El resto · 48 %</div>
+      </div>
+
+      <!-- 7 · Margen -->
+      <div id="s7" class="scene clip" data-start="32.22" data-duration="3.92" data-track-index="2">
+        <div id="s7-head" class="box">
+          <div class="lbl v-label">De cada US$ 100 que vende</div>
+          <div id="s7-cnt" class="v-hero num"><span class="cur">US$</span> <span id="s7-n">100</span></div>
+          <div id="s7-sub" class="v-sub">son ganancia</div>
+        </div>
+        <div id="pin-bill" class="pin v-label">US$ 100</div>
+        <div id="pin-win" class="pin v-label hot">Ganancia · US$ 56</div>
+        <div id="pin-cost" class="pin v-label dim">Costos, impuestos y otros · US$ 44</div>
+      </div>
+
+      <!-- 8 · Riesgo -->
+      <div id="s8" class="scene clip" data-start="36.14" data-duration="6.38" data-track-index="3">
+        <div class="box tag v-label"><i class="tri-ico"></i>El riesgo</div>
+        <div id="s8-head" class="box">
+          <div class="v-title">El riesgo</div>
+          <div id="s8-subs">
+            <div id="s8-a" class="swap v-sub">Depende de pocos clientes</div>
+            <div id="s8-b" class="swap v-sub" style="opacity: 0">Sin chips de IA para China<br />en el pronóstico</div>
+          </div>
+        </div>
+        <div id="pin-few" class="pin v-label">Pocos clientes grandes</div>
+        <div id="pin-cn" class="pin v-label">China · chips de IA<br />Fuera del pronóstico</div>
+      </div>
+
+      <!-- 9 · Pregunta final -->
+      <div id="s9" class="scene clip" data-start="42.52" data-duration="3.38" data-track-index="2">
+        <div id="s9-q" class="box v-title">¿La fiebre del oro sigue, o se está por terminar?</div>
+      </div>
+
+      <!-- Transición -->
+      <div id="wipe" class="clip" data-start="7.5" data-duration="38.7" data-track-index="4"><i class="tri-ico"></i></div>
+
+      <!-- Subtítulos: tramos de locucion.json, tal cual -->
+      <div id="caps" class="clip" data-start="0" data-duration="45.9" data-track-index="5"></div>
+
+      <!-- Fuente y aviso -->
+      <div id="placa" class="clip" data-start="45.9" data-duration="4" data-track-index="6">
+        <i class="tri-ico"></i>
+        <span class="aviso">No es recomendación de inversión.</span>
+        <div id="fuente" class="v-label">Fuente: Nvidia, comunicado y comentario del CFO<br />3.er trim. fiscal 2027 · 17/11/2026 · cálculos propios</div>
+      </div>
+
+      <!-- Logo (mudo) -->
+      <div id="outro" class="clip" data-start="49.9" data-duration="2.4" data-track-index="7">
+        <img src="assets/logo-principal-sobre-oscuro.svg" alt="Infopeso" />
+        <span id="url" class="v-label">infopeso.com.ar</span>
+      </div>
+    </div>
+
+    <script>
+      const fmt = (v) => new Intl.NumberFormat("es-AR").format(Math.round(v));
+      const clamp01 = (x) => Math.min(1, Math.max(0, x));
+      const prog = (t, a, b) => clamp01((t - a) / (b - a));
+      const out3 = (k) => 1 - Math.pow(1 - k, 3);
+      const out5 = (k) => 1 - Math.pow(1 - k, 5);
+      const in2 = (k) => k * k;
+      const io3 = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+      const lerp = (a, b, k) => a + (b - a) * k;
+
+      // Cortes de escena (segundos del video)
+      const CUT = { s2: 6.28, s3: 7.84, s4: 14.76, s5: 21.24, s6: 26.04, s7: 32.22, s8: 36.14, s9: 42.52, placa: 45.9, logo: 49.9, end: 52.3 };
+
+      const tl = gsap.timeline({ paused: true });
+
+      // ─── Subtítulos (tramos de locucion.json, tal cual) ───────────────────────────────────────
+      const CAPS = [
+        [0, 3.52, "Nvidia gana más de US$ 700 millones por día."],
+        [3.92, 6.16, "Y no vendiendo placas de video para jugar."],
+        [6.4, 7.6, "¿De dónde saca la plata?"],
+        [8.08, 12.48, "En su último trimestre facturó US$ 115.800 millones."],
+        [12.88, 14.64, "El doble que un año antes."],
+        [14.88, 18.12, "93 de cada 100 dólares salen de los centros de datos."],
+        [18.32, 21.12, "Los chips con los que funciona la inteligencia artificial."],
+        [21.36, 25.92, "Como en la fiebre del oro: mientras todos buscan oro, Nvidia vende las palas."],
+        [26.16, 27.52, "¿Quién compra las palas?"],
+        [27.76, 32.12, "Más de la mitad, los gigantes de la nube, que arman centros de datos enormes."],
+        [32.32, 36.04, "De cada US$ 100 que vende, US$ 56 son ganancia."],
+        [36.24, 39.96, "El riesgo: depende de que esos pocos clientes sigan gastando."],
+        [40.16, 42.4, "Y ya no cuenta con vender esos chips a China."],
+        [42.64, 45.52, "¿La fiebre del oro sigue, o se está por terminar?"],
+      ];
+      const caps = document.getElementById("caps");
+      // Entra hasta 0,25 s antes de que se diga y queda hasta que entra el siguiente.
+      // El tramo 13 («Y ya no cuenta…») entra 0,26 s antes para que alcance a leerse.
+      const capOn = (i) => (i === 0 ? 0 : i === 12 ? 39.7 : Math.max(CAPS[i][0] - 0.25, CAPS[i - 1][1]));
+      CAPS.forEach(([a, b, text], i) => {
+        const el = document.createElement("div");
+        el.className = "cap";
+        el.innerHTML = "<span></span>";
+        el.firstChild.textContent = text;
+        caps.appendChild(el);
+        const on = capOn(i);
+        const off = i < CAPS.length - 1 ? capOn(i + 1) : CUT.placa;
+        if (i === 0) {
+          el.style.opacity = 1; // cuadro 0 con subtítulo
+          tl.set(el, { opacity: 0 }, off);
+        } else tl.set(el, { opacity: 1 }, on).set(el, { opacity: 0 }, off);
+      });
+
+      // ─── Transiciones: el panel barre la pantalla (alterna vertical y horizontal) ────────────
+      const wipe = document.getElementById("wipe");
+      gsap.set(wipe, { yPercent: 100, xPercent: 0 });
+      [CUT.s3, CUT.s4, CUT.s5, CUT.s6, CUT.s7, CUT.s8, CUT.s9, CUT.placa].forEach((c, i) => {
+        const ax = i % 2 ? "xPercent" : "yPercent";
+        const other = i % 2 ? "yPercent" : "xPercent";
+        tl.fromTo(wipe, { [ax]: 100, [other]: 0 }, { [ax]: 0, duration: 0.15, ease: "power2.in", immediateRender: false }, c - 0.15)
+          .to(wipe, { [ax]: -100, duration: 0.24, ease: "power3.out" }, c + 0.02);
+        tl.fromTo("#wipe .tri-ico", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.12, ease: "power3.out", immediateRender: false }, c - 0.12);
+      });
+
+      // Golpe de entrada de cada escena: el bloque de texto llega con un empujón corto
+      const punch = (sel, t) => tl.fromTo(sel, { y: 70, scale: 1.06, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.5, ease: "expo.out", immediateRender: false }, t);
+
+      // ─── 1 · Gancho: rodillo de dígitos que vuelve a caer en 700 ──────────────────────────────
+      // Cada dígito gira a su velocidad y cae en 7-0-0 (el cuadro 0 ya muestra 700)
+      const rollEl = document.getElementById("roll-n");
+      const roll = { e: 1 };
+      const drawRoll = () => (rollEl.textContent = [7, 0, 0].map((d, i) => Math.floor(d + 10 * (2 + i) * roll.e) % 10).join(""));
+      drawRoll();
+      tl.fromTo(roll, { e: 0 }, { e: 1, duration: 1.3, ease: "power3.out", immediateRender: false, onUpdate: drawRoll }, 0.2)
+        .to("#s1-hero", { y: -10, scale: 0.92, transformOrigin: "0% 0%", duration: 0.5, ease: "power3.out" }, 3.92)
+        .fromTo("#s1-game", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out", immediateRender: false }, 4.7)
+        .fromTo("#strike", { opacity: 1, scaleX: 0 }, { opacity: 1, scaleX: 1, duration: 0.28, ease: "power3.out", immediateRender: false }, 5.45);
+
+      // ─── 2 · Pregunta ──────────────────────────────────────────────────────────────────────────
+      tl.fromTo("#s2-q", { scale: 1.35, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: "expo.out", immediateRender: false }, CUT.s2);
+
+      // ─── 3 · Facturación ───────────────────────────────────────────────────────────────────────
+      const s3n = document.getElementById("s3-n");
+      const c3 = { v: 0 };
+      punch("#s3-head", CUT.s3);
+      tl.fromTo(c3, { v: 0 }, { v: 115800, duration: 2.5, ease: "power2.out", immediateRender: false, onUpdate: () => (s3n.textContent = fmt(c3.v)) }, 7.95)
+        .fromTo("#s3-badge", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out", immediateRender: false }, 13.0);
+
+      // ─── 4 · 93 de cada 100 (el contador sigue a los cubos que se dan vuelta: ver draw3D) ─────
+      punch("#s4-head", CUT.s4);
+      tl.fromTo("#legend", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out", immediateRender: false }, 15.2)
+        .fromTo("#lg-rest", { opacity: 1 }, { opacity: 0.5, duration: 0.3, immediateRender: false }, 17.1)
+        .fromTo("#s4-ai", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out", immediateRender: false }, 18.4);
+
+      // ─── 5 · Fiebre del oro ────────────────────────────────────────────────────────────────────
+      punch("#s5-a", CUT.s5);
+      tl.to("#s5-a", { opacity: 0, y: -40, duration: 0.25, ease: "power2.in" }, 24.25)
+        .fromTo("#s5-b", { opacity: 0, y: 60, scale: 1.08 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "expo.out", immediateRender: false }, 24.45);
+
+      // ─── 6 · Gigantes de la nube ───────────────────────────────────────────────────────────────
+      const s6n = document.getElementById("s6-n");
+      const c6 = { v: 0 };
+      punch("#s6-a", CUT.s6);
+      tl.to("#s6-a", { opacity: 0, y: -40, duration: 0.25, ease: "power2.in" }, 27.6)
+        .fromTo("#s6-b", { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out", immediateRender: false }, 27.8)
+        .fromTo(c6, { v: 0 }, { v: 52, duration: 1.2, ease: "power2.out", immediateRender: false, onUpdate: () => (s6n.textContent = Math.round(c6.v) + " %") }, 27.9);
+
+      // ─── 7 · Margen: US$ 100 → US$ 56 ──────────────────────────────────────────────────────────
+      const s7n = document.getElementById("s7-n");
+      const c7 = { v: 100 };
+      punch("#s7-head", CUT.s7);
+      tl.fromTo(c7, { v: 100 }, { v: 56, duration: 0.9, ease: "power2.out", immediateRender: false, onUpdate: () => (s7n.textContent = Math.round(c7.v)) }, 34.1)
+        .fromTo("#s7-sub", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out", immediateRender: false }, 34.6);
+
+      // ─── 8 · Riesgo ────────────────────────────────────────────────────────────────────────────
+      punch("#s8-head", CUT.s8);
+      tl.to("#s8-a", { opacity: 0, y: -24, duration: 0.25, ease: "power2.in" }, 40.0)
+        .fromTo("#s8-b", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.45, ease: "expo.out", immediateRender: false }, 40.2);
+
+      // ─── 9 · Pregunta final, placa y logo ──────────────────────────────────────────────────────
+      tl.fromTo("#s9-q", { opacity: 0, y: 70, scale: 1.06 }, { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "expo.out", immediateRender: false }, CUT.s9)
+        .fromTo("#placa .tri-ico", { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "expo.out", immediateRender: false }, CUT.placa + 0.05)
+        .fromTo("#fuente", { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power1.out", immediateRender: false }, CUT.placa)
+        .fromTo("#outro img", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.55, ease: "expo.out", immediateRender: false }, CUT.logo + 0.05)
+        .fromTo("#url", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power1.out", immediateRender: false }, CUT.logo + 0.2);
+
+      // ═══ 3D (three.js) ════════════════════════════════════════════════════════════════════════
+      let draw3D = () => {};
+      setup3D: {
+        const canvas = document.getElementById("gl");
+        let renderer;
+        try {
+          renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
+        } catch (e) {
+          console.error("WebGL no disponible", e);
+          break setup3D;
+        }
+        renderer.setPixelRatio(1);
+        renderer.setSize(1080, 1920, false);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        const css = getComputedStyle(document.documentElement);
+        const tok = (n) => new THREE.Color(css.getPropertyValue(n).trim());
+        const C = { ground: tok("--ground-000"), s1: tok("--surface-100"), s2: tok("--surface-200"), line: tok("--line"), ink: tok("--ink"), muted: tok("--ink-muted"), subtle: tok("--ink-subtle"), signal: tok("--signal") };
+
+        // Azar determinista
+        let seed = 20261204;
+        const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+        const V = (x, y, z) => new THREE.Vector3(x, y, z);
+        const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0.1, flatShading: true, ...o });
+        const shadowed = (obj) => obj.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+
+        function baseScene(fogNear, fogFar, shadowSize = 16) {
+          const s = new THREE.Scene();
+          s.background = C.ground;
+          s.fog = new THREE.Fog(C.ground, fogNear * 2.3, fogFar * 2.3);
+          s.add(new THREE.HemisphereLight(C.ink, C.ground, 0.85));
+          const key = new THREE.DirectionalLight(C.ink, 2.4);
+          key.position.set(-8, 14, 9);
+          key.castShadow = true;
+          key.shadow.mapSize.set(2048, 2048);
+          Object.assign(key.shadow.camera, { left: -shadowSize, right: shadowSize, top: shadowSize, bottom: -shadowSize, near: 1, far: 70 });
+          key.shadow.bias = -0.0006;
+          key.shadow.radius = 3;
+          s.add(key, key.target);
+          const rim = new THREE.DirectionalLight(C.muted, 0.9);
+          rim.position.set(10, 6, -12);
+          s.add(rim);
+          return s;
+        }
+        function addFloor(s, size, color, step) {
+          size *= 2.5;
+          const f = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshStandardMaterial({ color, roughness: 1, metalness: 0 }));
+          f.rotation.x = -Math.PI / 2;
+          f.receiveShadow = true;
+          s.add(f);
+          if (step) {
+            const g = new THREE.GridHelper(size, Math.round(size / step), C.line, C.line);
+            g.position.y = 0.005;
+            s.add(g);
+          }
+          return f;
+        }
+        // Partículas cuadradas que flotan (siempre algo se mueve); posición = f(tiempo)
+        function particles(s, { n = 220, color = C.subtle, opacity = 0.45, size = 5, box = [24, 14, 24], speed = 0.35, dir = 1, y0 = -1 }) {
+          const pos = new Float32Array(n * 3), sd = new Float32Array(n);
+          for (let i = 0; i < n; i++) {
+            pos[i * 3] = (rnd() - 0.5) * box[0];
+            pos[i * 3 + 1] = rnd() * box[1];
+            pos[i * 3 + 2] = (rnd() - 0.5) * box[2];
+            sd[i] = rnd();
+          }
+          const g = new THREE.BufferGeometry();
+          g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+          g.setAttribute("aSeed", new THREE.BufferAttribute(sd, 1));
+          const U = { uTime: { value: 0 }, uColor: { value: color }, uOpacity: { value: opacity }, uSize: { value: size }, uH: { value: box[1] }, uDir: { value: dir }, uSpeed: { value: speed }, uY0: { value: y0 } };
+          const m = new THREE.ShaderMaterial({
+            uniforms: U, transparent: true, depthWrite: false,
+            vertexShader: `uniform float uTime, uSize, uH, uDir, uSpeed, uY0; attribute float aSeed; varying float vA;
+              void main(){ vec3 p = position; float h = mod(p.y + uDir * uTime * uSpeed * (0.6 + aSeed), uH); p.y = uY0 + h;
+                p.x += sin(uTime * 0.5 + aSeed * 6.2831) * 0.35; p.z += cos(uTime * 0.4 + aSeed * 4.0) * 0.35;
+                vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_PointSize = uSize * (0.55 + aSeed) * (14.0 / -mv.z);
+                gl_Position = projectionMatrix * mv; vA = smoothstep(0.0, 1.5, h) * (1.0 - smoothstep(uH - 1.5, uH, h)); }`,
+            fragmentShader: `uniform vec3 uColor; uniform float uOpacity; varying float vA;
+              void main(){ gl_FragColor = vec4(uColor, uOpacity * vA);
+              #include <colorspace_fragment>
+              }`,
+          });
+          const p = new THREE.Points(g, m);
+          p.frustumCulled = false;
+          s.add(p);
+          return U;
+        }
+        // Encuadre: la cámara mira a `tgt` y el centro óptico cae en la altura cy del lienzo
+        // El lienzo vertical deja poco ancho visible: todas las cámaras se alejan ZOOM veces de su objetivo
+        const ZOOM = 2.3;
+        function aim(cam, pos, tgt, fov, cy, zoom = ZOOM) {
+          pos = tgt.clone().add(pos.clone().sub(tgt).multiplyScalar(zoom));
+          const fullH = cy >= 960 ? 2 * cy : 2 * (1920 - cy);
+          const offY = cy >= 960 ? 0 : fullH - 1920;
+          cam.fov = fov;
+          cam.aspect = 1080 / fullH;
+          cam.setViewOffset(1080, fullH, 0, offY, 1080, 1920);
+          cam.position.copy(pos);
+          cam.lookAt(tgt);
+          cam.updateMatrixWorld();
+        }
+        // Golpe de cámara al entrar a una escena: arranca un poco más lejos y se clava
+        const kick = (t, c, amt = 0.22) => 1 + amt * (1 - out5(prog(t, c, c + 0.55)));
+        const orbit = (tgt, radius, height, ang) => V(tgt.x + Math.sin(ang) * radius, height, tgt.z + Math.cos(ang) * radius);
+        const pushed = (pos, tgt, k) => tgt.clone().add(pos.clone().sub(tgt).multiplyScalar(k));
+        // Etiquetas HTML ancladas a puntos 3D
+        const tmpV = new THREE.Vector3();
+        function pin(el, p, cam, op, dy = 0) {
+          tmpV.copy(p).project(cam);
+          const w = el.offsetWidth;
+          let x = ((tmpV.x + 1) / 2) * 1080;
+          x = Math.min(984 - w / 2, Math.max(96 + w / 2, x));
+          const h = el.offsetHeight;
+          const y = Math.min(1370, Math.max(800 + h, ((1 - tmpV.y) / 2) * 1920 + dy));
+          el.style.left = x.toFixed(1) + "px";
+          el.style.top = y.toFixed(1) + "px";
+          el.style.opacity = clamp01(op).toFixed(3);
+          return [x, y];
+        }
+
+        // ── A · Chip (escenas 1 y 2) ───────────────────────────────────────────────────────────
+        const A = { scene: baseScene(16, 42), cam: new THREE.PerspectiveCamera(34, 1, 0.1, 400) };
+        addFloor(A.scene, 80, C.s1, 0);
+        const sock = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.08, 5.6), std(C.s2, { roughness: 0.9 }));
+        sock.position.y = 0.04;
+        sock.receiveShadow = true;
+        A.scene.add(sock);
+        // Pistas del circuito con pulsos naranjas que corren hacia afuera (shader, en función del tiempo)
+        const trU = { uTime: { value: 0 }, uGlow: { value: 1 }, uBase: { value: C.line.clone().lerp(C.subtle, 0.25) }, uHot: { value: C.signal }, uGround: { value: C.s1 } };
+        {
+          const P = [], AU = [], AO = [], IDX = [];
+          const addSeg = (x0, z0, x1, z1, w, u0, off) => {
+            const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, nx = -uz * w / 2, nz = ux * w / 2;
+            const ax = x0 - ux * w / 2, az = z0 - uz * w / 2, bx = x1 + ux * w / 2, bz = z1 + uz * w / 2;
+            const b = P.length / 3;
+            P.push(ax + nx, 0.012, az + nz, ax - nx, 0.012, az - nz, bx + nx, 0.012, bz + nz, bx - nx, 0.012, bz - nz);
+            AU.push(u0, u0, u0 + L, u0 + L);
+            AO.push(off, off, off, off);
+            IDX.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+            return u0 + L;
+          };
+          for (let side = 0; side < 4; side++) {
+            const ang = (side * Math.PI) / 2, ca = Math.cos(ang), sa = Math.sin(ang);
+            const rot = (x, z) => [x * ca - z * sa, x * sa + z * ca];
+            for (let k = 0; k < 9; k++) {
+              const o = -2.4 + k * 0.6;
+              const d1 = 2.9 + rnd() * 1.6, sh = (rnd() - 0.5) * 2.6, d3 = d1 + 2 + rnd() * 9;
+              const pts = [[2.8, o], [d1, o], [d1 + Math.abs(sh), o + sh], [d3, o + sh]].map(([x, z]) => rot(x, z));
+              const off = rnd();
+              let u = 0;
+              for (let j = 0; j < 3; j++) u = addSeg(pts[j][0], pts[j][1], pts[j + 1][0], pts[j + 1][1], 0.1, u, off);
+            }
+          }
+          const g = new THREE.BufferGeometry();
+          g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+          g.setAttribute("aU", new THREE.Float32BufferAttribute(AU, 1));
+          g.setAttribute("aOff", new THREE.Float32BufferAttribute(AO, 1));
+          g.setIndex(IDX);
+          const m = new THREE.ShaderMaterial({
+            uniforms: trU,
+            vertexShader: `attribute float aU; attribute float aOff; varying float vU; varying float vOff; varying float vD;
+              void main(){ vU = aU; vOff = aOff; vD = length(position.xz); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+            fragmentShader: `uniform float uTime, uGlow; uniform vec3 uBase, uHot, uGround; varying float vU; varying float vOff; varying float vD;
+              void main(){ float f = fract(vU * 0.11 - uTime * 0.8 + vOff); float p = smoothstep(0.0, 0.04, f) * (1.0 - smoothstep(0.04, 0.2, f));
+                vec3 c = mix(uBase, uHot, p * uGlow); c = mix(c, uGround, smoothstep(7.0, 15.0, vD)); gl_FragColor = vec4(c, 1.0);
+                #include <colorspace_fragment>
+              }`,
+          });
+          A.scene.add(new THREE.Mesh(g, m));
+        }
+        // El chip
+        const chip = new THREE.Group();
+        {
+          const sub = new THREE.Mesh(new THREE.BoxGeometry(5, 0.26, 5), std(C.s2, { roughness: 0.8 }));
+          chip.add(sub);
+          const lid = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.32, 3.5), std(C.muted, { metalness: 0.65, roughness: 0.32, flatShading: false }));
+          lid.position.y = 0.29;
+          chip.add(lid);
+          const die = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.05, 2.1), std(C.s1, { roughness: 0.4 }));
+          die.position.y = 0.47;
+          chip.add(die);
+          const dieEdge = new THREE.LineSegments(new THREE.EdgesGeometry(die.geometry), new THREE.LineBasicMaterial({ color: C.subtle }));
+          dieEdge.position.y = 0.47;
+          chip.add(dieEdge);
+          // grilla grabada sobre el die
+          const gl = [];
+          for (let k = 1; k < 6; k++) {
+            const c = -1.05 + k * 0.35;
+            gl.push(c, 0.5, -1.05, c, 0.5, 1.05, -1.05, 0.5, c, 1.05, 0.5, c);
+          }
+          const gg = new THREE.BufferGeometry();
+          gg.setAttribute("position", new THREE.Float32BufferAttribute(gl, 3));
+          chip.add(new THREE.LineSegments(gg, new THREE.LineBasicMaterial({ color: C.line })));
+          // contactos y componentes chicos alrededor
+          const pinM = std(C.subtle, { metalness: 0.6, roughness: 0.35 });
+          for (let s = 0; s < 4; s++)
+            for (let k = 0; k < 14; k++) {
+              const m = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.34), pinM);
+              const o = -2.15 + k * 0.33;
+              const a = (s * Math.PI) / 2;
+              m.position.set(Math.cos(a) * 2.6 - Math.sin(a) * o, -0.06, Math.sin(a) * 2.6 + Math.cos(a) * o);
+              m.rotation.y = -a + Math.PI / 2;
+              chip.add(m);
+            }
+          const capM = std(C.ink, { metalness: 0.3, roughness: 0.5 });
+          for (let k = 0; k < 20; k++) {
+            const m = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.14), capM);
+            const s = k % 4, o = -1.6 + Math.floor(k / 4) * 0.8, a = (s * Math.PI) / 2;
+            m.position.set(Math.cos(a) * 2.1 - Math.sin(a) * o, 0.21, Math.sin(a) * 2.1 + Math.cos(a) * o);
+            m.rotation.y = -a;
+            chip.add(m);
+          }
+        }
+        shadowed(chip);
+        A.scene.add(chip);
+        // Joystick low-poly
+        const joy = new THREE.Group();
+        const joyMats = [std(C.s2, { roughness: 0.7 }), std(C.subtle, { roughness: 0.5, metalness: 0.2 }), std(C.muted, { roughness: 0.4 }), std(C.ink, { roughness: 0.45 })];
+        {
+          const base = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.35, 0.55, 8), joyMats[0]);
+          base.position.y = 0.27;
+          const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.1, 0.12, 8), joyMats[1]);
+          plate.position.y = 0.6;
+          const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 1.5, 6), joyMats[2]);
+          stick.position.y = 1.35;
+          const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 0), joyMats[3]);
+          ball.position.y = 2.15;
+          const btn1 = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.16, 8), joyMats[3]);
+          btn1.position.set(0.55, 0.72, 0.45);
+          const btn2 = btn1.clone();
+          btn2.position.set(0.05, 0.72, 0.75);
+          [base, plate, stick, ball, btn1, btn2].forEach((m) => joy.add(m));
+        }
+        shadowed(joy);
+        A.scene.add(joy);
+        const joyBase = joyMats.map((m) => m.color.clone());
+        const A_P = particles(A.scene, { box: [26, 12, 26] });
+        const strikeEl = document.getElementById("strike"), gameEl = document.getElementById("s1-game");
+
+        A.draw = (t) => {
+          trU.uTime.value = t;
+          A_P.uTime.value = t;
+          const cam = A.cam;
+          if (t < CUT.s2) {
+            // El chip gira y se acerca; con el joystick se corre a la izquierda
+            const side = out3(prog(t, 3.92, 4.6));
+            chip.position.set(lerp(0, -1.9, side), 1.7 + 0.12 * Math.sin(t * 1.6), lerp(-1.0, 0.6, out3(prog(t, 0, 3.9))) - side * 0.8);
+            chip.rotation.set(0.32 + 0.05 * Math.sin(t * 1.1), 0.55 + t * 0.42, 0.08 * Math.sin(t * 0.8));
+            trU.uGlow.value = 1;
+            // Joystick: cae (acelera y se clava), después de tacharlo se apaga y se vuelca
+            const fall = prog(t, 4.0, 4.55);
+            joy.visible = t >= 4.0;
+            const tip = out3(prog(t, 5.5, 6.1));
+            joy.position.set(2.1, 9 * (1 - in2(fall)), 1.2);
+            joy.rotation.set(0.35 * tip, -0.5 + 0.3 * (1 - fall), 0.45 * in2(tip));
+            const dim = prog(t, 5.45, 5.9);
+            joyMats.forEach((m, i) => m.color.copy(joyBase[i]).lerp(C.s2, 0.75 * dim));
+            const pos = V(lerp(0.2, 0.9, side), lerp(8.6, 6.6, out3(prog(t, 0, 3.9))), lerp(10.5, 8.2, out3(prog(t, 0, 3.9))));
+            const tgt = V(lerp(0, 0.5, side), 1.2, lerp(0, 0.5, side));
+            aim(cam, pos, tgt, 34, 1080);
+            const gp = tmpV.copy(V(2.1, -0.3, 2.4)).project(cam);
+            const gw = gameEl.offsetWidth;
+            gameEl.style.left = Math.min(984 - gw / 2, Math.max(96 + gw / 2, ((gp.x + 1) / 2) * 1080)).toFixed(1) + "px";
+            gameEl.style.top = Math.min(1300, ((1 - gp.y) / 2) * 1920 + 10).toFixed(1) + "px";
+            const sp = tmpV.copy(V(2.1, 1.0, 1.2)).project(cam);
+            strikeEl.style.left = (((sp.x + 1) / 2) * 1080).toFixed(1) + "px";
+            strikeEl.style.top = (((1 - sp.y) / 2) * 1920).toFixed(1) + "px";
+            strikeEl.style.rotate = "-24deg";
+          } else {
+            // Golpe de zoom sobre el chip
+            joy.visible = false;
+            chip.position.set(0, 1.7, 0);
+            chip.rotation.set(0.12, 0.55 + t * 0.42, 0);
+            trU.uGlow.value = 1;
+            const k = out5(prog(t, CUT.s2, CUT.s2 + 0.6));
+            const pos = V(0, lerp(15, 9.2, k), lerp(9.5, 5.2, k));
+            aim(cam, pos, V(0, 1.2, 0), lerp(42, 34, k), 1130);
+          }
+          return cam;
+        };
+
+        // ── B · Columnas de facturación (escena 3) ─────────────────────────────────────────────
+        const B = { scene: baseScene(22, 48), cam: new THREE.PerspectiveCamera(34, 1, 0.1, 400) };
+        addFloor(B.scene, 80, C.ground, 1.5);
+        const rr = (w, r) => {
+          const s = new THREE.Shape(), h = w / 2;
+          s.moveTo(-h + r, -h); s.lineTo(h - r, -h); s.quadraticCurveTo(h, -h, h, -h + r); s.lineTo(h, h - r); s.quadraticCurveTo(h, h, h - r, h);
+          s.lineTo(-h + r, h); s.quadraticCurveTo(-h, h, -h, h - r); s.lineTo(-h, -h + r); s.quadraticCurveTo(-h, -h, -h + r, -h);
+          return s;
+        };
+        const colGeo = new THREE.ExtrudeGeometry(rr(2.6, 0.35), { depth: 1, bevelEnabled: false, curveSegments: 4 });
+        colGeo.rotateX(-Math.PI / 2);
+        const H_NEW = 7.2, H_OLD = H_NEW * (57006 / 115844);
+        const colOld = new THREE.Mesh(colGeo, std(C.subtle, { roughness: 0.55 }));
+        const colNew = new THREE.Mesh(colGeo, std(C.signal, { roughness: 0.45, metalness: 0.05, emissive: C.signal, emissiveIntensity: 0.12 }));
+        colOld.position.x = -1.9;
+        colNew.position.x = 1.9;
+        [colOld, colNew].forEach((m) => { m.castShadow = true; m.receiveShadow = true; B.scene.add(m); });
+        const ghostMat = new THREE.MeshStandardMaterial({ color: C.subtle, transparent: true, opacity: 0.22, roughness: 0.6 });
+        const ghost = new THREE.Mesh(colGeo, ghostMat);
+        const ghostEdge = new THREE.LineSegments(new THREE.EdgesGeometry(colGeo, 30), new THREE.LineBasicMaterial({ color: C.muted, transparent: true }));
+        ghost.add(ghostEdge);
+        ghost.position.x = -1.9;
+        B.scene.add(ghost);
+        // base: plataforma fina
+        const plat = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.12, 4), std(C.s1, { roughness: 0.9 }));
+        plat.position.y = 0.06;
+        plat.receiveShadow = true;
+        B.scene.add(plat);
+        colOld.position.y = colNew.position.y = ghost.position.y = 0.12;
+        const B_P = particles(B.scene, { box: [30, 14, 30] });
+        const pinOld = document.getElementById("pin-old"), pinNew = document.getElementById("pin-new");
+        B.draw = (t) => {
+          B_P.uTime.value = t;
+          const gNew = io3(prog(t, 7.95, 10.45));
+          const gOld = out3(prog(t, 8.0, 8.7));
+          colNew.scale.y = Math.max(0.001, H_NEW * gNew);
+          colOld.scale.y = Math.max(0.001, H_OLD * gOld);
+          colNew.visible = gNew > 0;
+          colOld.visible = gOld > 0;
+          const gk = prog(t, 13.55, 14.15);
+          ghost.visible = gk > 0;
+          ghost.scale.y = H_OLD;
+          ghost.position.y = 0.12 + H_OLD + 4 * (1 - out3(gk));
+          ghostMat.opacity = 0.22 * gk;
+          ghostEdge.material.opacity = gk;
+          const tgt = V(0, 3.4, 0);
+          const ang = -0.6 + 0.85 * prog(t, CUT.s3, CUT.s4);
+          let pos = orbit(tgt, 15.5, lerp(5.2, 7.4, prog(t, CUT.s3, CUT.s4)), ang);
+          pos = pushed(pos, tgt, kick(t, CUT.s3));
+          aim(B.cam, pos, tgt, 34, 1110);
+          pin(pinNew, V(1.9, 0.12 + H_NEW * gNew + 0.5, 0), B.cam, prog(t, 8.2, 8.5));
+          pin(pinOld, V(-1.9, 0.12 + H_OLD * gOld + 0.5, 0), B.cam, prog(t, 8.5, 8.8));
+          return B.cam;
+        };
+
+        // ── C · Grilla de 100 cubos (escena 4) ─────────────────────────────────────────────────
+        const G = { scene: baseScene(20, 46), cam: new THREE.PerspectiveCamera(36, 1, 0.1, 400) };
+        addFloor(G.scene, 80, C.ground, 0);
+        const tileGeo = new THREE.BoxGeometry(0.96, 0.3, 0.96);
+        const sideM = std(C.s2, { roughness: 0.7 }), topM = std(C.subtle, { roughness: 0.6 }), botM = std(C.signal, { roughness: 0.45, emissive: C.signal, emissiveIntensity: 0.1 });
+        const dieM = std(C.muted, { metalness: 0.6, roughness: 0.3 });
+        const dieGeo = new THREE.BoxGeometry(0.56, 0.12, 0.56);
+        const tiles = [];
+        for (let r = 0; r < 10; r++)
+          for (let c = 0; c < 10; c++) {
+            const i = r * 10 + c;
+            const g = new THREE.Group();
+            const m = new THREE.Mesh(tileGeo, [sideM, sideM, topM, botM, sideM, sideM]);
+            g.add(m);
+            const d = new THREE.Mesh(dieGeo, dieM);
+            d.position.y = -0.21;
+            g.add(d);
+            shadowed(g);
+            g.position.set((c - 4.5) * 1.12, 0.15, (r - 4.5) * 1.12);
+            G.scene.add(g);
+            const flips = i < 93;
+            tiles.push({ g, d, flips, t0: 15.0 + ((r + c) / 18) * 1.6 + (i % 3) * 0.04, dist: Math.hypot(c - 4.5, r - 4.5) });
+          }
+        const G_P = particles(G.scene, { box: [26, 12, 26] });
+        const s4n = document.getElementById("s4-n");
+        G.draw = (t) => {
+          G_P.uTime.value = t;
+          let n = 0;
+          const chips = t >= 18.3;
+          tiles.forEach(({ g, d, flips, t0, dist }) => {
+            const k = flips ? out3(prog(t, t0, t0 + 0.5)) : 0;
+            if (flips && k >= 0.5) n++;
+            const wave = chips ? 0.16 * Math.sin(t * 3.2 - dist * 0.9) * prog(t, 18.3, 18.8) : 0;
+            g.position.y = 0.15 + Math.sin(Math.PI * k) * 0.9 + wave;
+            g.rotation.x = Math.PI * k;
+            const dk = out3(prog(t, 18.4 + dist * 0.06, 18.75 + dist * 0.06));
+            d.visible = flips && dk > 0;
+            d.scale.set(1, Math.max(0.01, dk), 1);
+            d.position.y = -0.15 - 0.06 * dk;
+          });
+          s4n.textContent = n;
+          const tgt = V(0, 0, 0.4);
+          const ang = 0.55 + 0.25 * prog(t, CUT.s4, CUT.s5);
+          const close = io3(prog(t, 18.32, 19.8));
+          let pos = orbit(tgt, lerp(9.5, 9.0, close), lerp(14.5, 12.2, close), ang);
+          pos = pushed(pos, tgt, kick(t, CUT.s4));
+          aim(G.cam, pos, tgt, 36, lerp(1060, 1200, close));
+          return G.cam;
+        };
+
+        // ── D · Fiebre del oro (escenas 5 y 9) ─────────────────────────────────────────────────
+        const D = { scene: baseScene(14, 40, 12), cam: new THREE.PerspectiveCamera(36, 1, 0.1, 400) };
+        {
+          const g = new THREE.PlaneGeometry(150, 150, 75, 75);
+          g.rotateX(-Math.PI / 2);
+          const p = g.attributes.position;
+          for (let i = 0; i < p.count; i++) p.setY(i, (rnd() - 0.5) * 0.35 * Math.min(1, Math.hypot(p.getX(i), p.getZ(i)) / 4));
+          const ng = g.toNonIndexed();
+          ng.computeVertexNormals();
+          const f = new THREE.Mesh(ng, new THREE.MeshStandardMaterial({ color: C.s2, roughness: 1, flatShading: true }));
+          f.receiveShadow = true;
+          D.scene.add(f);
+        }
+        const goldM = std(C.signal, { metalness: 0.55, roughness: 0.35, emissive: C.signal, emissiveIntensity: 0.08 });
+        const pile = new THREE.Group();
+        for (let i = 0; i < 80; i++) {
+          const r = 0.18 + rnd() * 0.3;
+          const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), goldM);
+          const rho = 2.6 * Math.sqrt(rnd()), a = rnd() * Math.PI * 2;
+          m.position.set(Math.cos(a) * rho, Math.max(0, (1 - rho / 2.6) * 1.3 * Math.sqrt(rnd())) + r * 0.5, Math.sin(a) * rho);
+          m.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
+          pile.add(m);
+        }
+        shadowed(pile);
+        D.scene.add(pile);
+        const handleM = std(C.subtle, { roughness: 0.6 }), bladeM = std(C.ink, { metalness: 0.7, roughness: 0.28 }), collarM = std(C.muted, { metalness: 0.5, roughness: 0.35 });
+        const mkShovel = () => {
+          const s = new THREE.Group();
+          const h = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.2, 7), handleM);
+          h.position.y = 1.0;
+          const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.75, 7), handleM);
+          grip.rotation.z = Math.PI / 2;
+          grip.position.y = 2.75;
+          const gl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.36, 0.08), handleM);
+          gl.position.set(-0.33, 2.58, 0);
+          const gr = gl.clone();
+          gr.position.x = 0.33;
+          const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.17, 0.42, 7), collarM);
+          collar.position.y = -0.7;
+          const sh = new THREE.Shape();
+          sh.moveTo(-0.55, 0); sh.lineTo(0.55, 0); sh.lineTo(0.58, -0.95); sh.lineTo(0, -1.55); sh.lineTo(-0.58, -0.95); sh.lineTo(-0.55, 0);
+          const bg = new THREE.ExtrudeGeometry(sh, { depth: 0.07, bevelEnabled: false });
+          bg.translate(0, 0, -0.035);
+          const blade = new THREE.Mesh(bg, bladeM);
+          blade.position.y = -0.88;
+          [h, grip, gl, gr, collar, blade].forEach((m) => s.add(m));
+          shadowed(s);
+          return s;
+        };
+        const shovel = mkShovel();
+        D.scene.add(shovel);
+        const rack = [];
+        for (let k = 0; k < 6; k++) {
+          const s = mkShovel();
+          s.scale.setScalar(0.8);
+          D.scene.add(s);
+          rack.push(s);
+        }
+        const D_P = particles(D.scene, { box: [20, 12, 20], color: C.subtle, opacity: 0.35 });
+        const D_G = particles(D.scene, { n: 90, box: [9, 9, 6], color: C.signal, opacity: 0.85, size: 7, speed: 0.9, dir: -1, y0: 0 });
+        D.draw = (t) => {
+          D_P.uTime.value = t;
+          D_G.uTime.value = t;
+          goldM.emissiveIntensity = 0.08 + 0.06 * Math.sin(t * 4.0);
+          const cam = D.cam;
+          if (t < CUT.s6) {
+            // La pala gira sobre la pila de oro; con «Nvidia vende las palas» aparece la fila de palas
+            shovel.position.set(0, 3.1 + 0.15 * Math.sin(t * 1.8), 0);
+            shovel.rotation.set(0.12, t * 1.1, 0.18 + 0.05 * Math.sin(t));
+            const st = 24.45;
+            rack.forEach((s, k) => {
+              const side = k < 3 ? -1 : 1, j = k % 3;
+              const kk = out3(prog(t, st + 0.08 * k, st + 0.08 * k + 0.55));
+              s.visible = kk > 0;
+              const x = side * (2.3 + j * 1.25);
+              s.position.set(lerp(side * 14, x, kk), 2.0, -1.6 - j * 0.9);
+              s.rotation.set(0, side * 0.5 + 0.2 * Math.sin(t * 1.4 + k), side * -0.08);
+            });
+            const tgt = V(0, 1.9, 0);
+            const reveal = io3(prog(t, 24.3, 25.2));
+            let pos = orbit(tgt, lerp(lerp(7.2, 8.4, prog(t, CUT.s5, 24.3)), 12.5, reveal), lerp(3.4, 5.0, reveal), lerp(0.25, -0.05, prog(t, CUT.s5, CUT.s6)));
+            pos = pushed(pos, tgt, kick(t, CUT.s5));
+            aim(cam, pos, tgt, 36, 1110);
+          } else {
+            // Escena 9: la pala clavada en la pila, órbita lenta
+            rack.forEach((s) => (s.visible = false));
+            shovel.position.set(0.3, 2.35, 0.2);
+            shovel.rotation.set(0.2, 0.6 + 0.1 * Math.sin(t * 0.7), 0.6);
+            shovel.position.set(0.6, 1.9, 0.2);
+            const tgt = V(0, 1.6, 0);
+            let pos = orbit(tgt, 7.4, 3.4, 0.9 + 0.35 * prog(t, CUT.s9, CUT.placa));
+            pos = pushed(pos, tgt, kick(t, CUT.s9));
+            aim(cam, pos, tgt, 36, 1230);
+          }
+          return cam;
+        };
+
+        // ── Servidores (escenas 6 y 8) ─────────────────────────────────────────────────────────
+        const unitGeo = new THREE.BoxGeometry(1.5, 0.84, 1.3), faceGeo = new THREE.BoxGeometry(1.34, 0.66, 0.04);
+        const ledGeo = new THREE.BoxGeometry(0.86, 0.07, 0.05), dotGeo = new THREE.BoxGeometry(0.12, 0.08, 0.05);
+        const bodyM = std(C.s1, { roughness: 0.6, metalness: 0.25 }), faceM = std(C.s2, { roughness: 0.5, metalness: 0.2 });
+        const hot = [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: C.signal.clone() }));
+        const cool = [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: C.subtle.clone() }));
+        const offM = new THREE.MeshBasicMaterial({ color: C.s2 });
+        const mkUnit = (k) => {
+          const u = new THREE.Group();
+          u.add(new THREE.Mesh(unitGeo, bodyM));
+          const f = new THREE.Mesh(faceGeo, faceM);
+          f.position.z = 0.66;
+          u.add(f);
+          const l = new THREE.Mesh(ledGeo, cool[k % 3]);
+          l.position.set(-0.12, 0.15, 0.69);
+          const d = new THREE.Mesh(dotGeo, cool[(k + 1) % 3]);
+          d.position.set(0.5, -0.16, 0.69);
+          u.add(l, d);
+          u.children.slice(0, 2).forEach((m) => { m.castShadow = true; m.receiveShadow = true; });
+          u.userData.leds = [l, d];
+          return u;
+        };
+        const blink = (t) => {
+          hot.forEach((m, i) => m.color.copy(C.signal).multiplyScalar(0.72 + 0.28 * (0.5 + 0.5 * Math.sin(t * (5 + i * 1.7) + i * 2))));
+          cool.forEach((m, i) => m.color.copy(C.subtle).multiplyScalar(0.7 + 0.3 * (0.5 + 0.5 * Math.sin(t * (4 + i * 1.3) + i))));
+        };
+
+        // ── E · Gigantes de la nube (escena 6) ─────────────────────────────────────────────────
+        const E = { scene: baseScene(22, 52, 14), cam: new THREE.PerspectiveCamera(36, 1, 0.1, 400) };
+        addFloor(E.scene, 90, C.ground, 1.0);
+        const racks = [];
+        {
+          const cells = [];
+          for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) cells.push([r, c]);
+          // los 13 «gigantes» = el bloque más cercano a la esquina delantera izquierda
+          const rank = cells.map(([r, c], i) => ({ i, d: Math.hypot(c, 4 - r) + c * 0.01 })).sort((a, b) => a.d - b.d).map((o) => o.i);
+          cells.forEach(([r, c], i) => {
+            const g = new THREE.Group();
+            g.position.set((c - 2) * 2.05, 0, (r - 2) * 2.4);
+            const units = [];
+            for (let u = 0; u < 4; u++) {
+              const un = mkUnit(i + u);
+              g.add(un);
+              units.push(un);
+            }
+            E.scene.add(g);
+            racks.push({ g, units, big: rank.indexOf(i) < 13, order: (4 - r) * 5 + c });
+          });
+        }
+        const E_P = particles(E.scene, { box: [30, 14, 30] });
+        const pinCloud = document.getElementById("pin-cloud"), pinRest = document.getElementById("pin-rest");
+        const bigC = V(0, 0, 0), restC = V(0, 0, 0);
+        {
+          let nb = 0, nr = 0;
+          racks.forEach((r) => { if (r.big) { bigC.add(r.g.position); nb++; } else { restC.add(r.g.position); nr++; } });
+          bigC.multiplyScalar(1 / nb).setY(4.3);
+          restC.multiplyScalar(1 / nr).setY(4.3);
+        }
+        E.draw = (t) => {
+          E_P.uTime.value = t;
+          blink(t);
+          racks.forEach(({ units, big, order }) => {
+            units.forEach((un, u) => {
+              const s = 26.2 + order * 0.085 + u * 0.06;
+              const k = prog(t, s, s + 0.34);
+              un.visible = k > 0;
+              un.position.y = 0.42 + u * 0.86 + 3.2 * (1 - in2(k));
+              const lit = big && t >= 28.9 + order * 0.02;
+              un.userData.leds.forEach((l, j) => (l.material = lit ? hot[(u + j + order) % 3] : cool[(u + j + order) % 3]));
+            });
+          });
+          const tgt = V(0, lerp(2.0, 1.2, io3(prog(t, 30.5, 32.0))), 0);
+          const wide = io3(prog(t, 30.5, 32.1));
+          const rise = io3(prog(t, 26.04, 28.6));
+          let pos = orbit(tgt, lerp(lerp(11, 13, rise), 18.5, wide), lerp(lerp(5.5, 9, rise), 14, wide), lerp(0.15, -0.45, prog(t, CUT.s6, CUT.s7)));
+          pos = pushed(pos, tgt, kick(t, CUT.s6));
+          aim(E.cam, pos, tgt, 36, 1110);
+          pin(pinCloud, bigC, E.cam, prog(t, 28.95, 29.3));
+          pin(pinRest, restC, E.cam, prog(t, 29.4, 29.7));
+          return E.cam;
+        };
+
+        // ── F · Billete de US$ 100 que se parte (escena 7) ─────────────────────────────────────
+        const F = { scene: baseScene(14, 40, 10), cam: new THREE.PerspectiveCamera(34, 1, 0.1, 400) };
+        addFloor(F.scene, 80, C.ground, 1.2);
+        const BW = 6.4, BH = 2.8, WA = BW * 0.56, WB = BW * 0.44;
+        const bill = new THREE.Group();
+        const billA = new THREE.Group(), billB = new THREE.Group();
+        const bodyA = std(C.s2, { roughness: 0.75, flatShading: false }), bodyB = std(C.s2, { roughness: 0.75, flatShading: false, transparent: true });
+        const lineA = new THREE.LineBasicMaterial({ color: C.subtle.clone() }), lineB = new THREE.LineBasicMaterial({ color: C.subtle.clone(), transparent: true });
+        const mkPiece = (grp, w, body, lm, left) => {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, BH), body);
+          m.castShadow = true;
+          grp.add(m);
+          // marco interior (tres lados: el cuarto es el corte)
+          const ins = 0.2, hw = w / 2, hh = BH / 2 - ins;
+          const xo = left ? -hw + ins : hw - ins, xc = left ? hw : -hw;
+          for (const y of [0.032, -0.032]) {
+            const g = new THREE.BufferGeometry().setFromPoints([V(xc, y, -hh), V(xo, y, -hh), V(xo, y, hh), V(xc, y, hh)]);
+            grp.add(new THREE.Line(g, lm));
+          }
+          return m;
+        };
+        mkPiece(billA, WA, bodyA, lineA, true);
+        mkPiece(billB, WB, bodyB, lineB, false);
+        billA.position.x = -BW / 2 + WA / 2;
+        billB.position.x = BW / 2 - WB / 2;
+        // óvalo sobre la parte grande y esquinas en la chica
+        {
+          billA.add(new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.045, 6, 40), std(C.subtle, { metalness: 0.3 })).translateX(-0.1).translateY(0.035).rotateX(Math.PI / 2));
+          const corner = std(C.subtle, { metalness: 0.3 });
+          [[0.75, 0.8], [0.75, -0.8]].forEach(([x, z]) => {
+            const c = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.34), corner);
+            c.position.set(x, 0.01, z);
+            billB.add(c);
+          });
+        }
+        // línea punteada del corte (56 | 44)
+        const cutLine = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([V(-BW / 2 + WA, 0.034, -BH / 2), V(-BW / 2 + WA, 0.034, BH / 2)]),
+          new THREE.LineDashedMaterial({ color: C.muted, dashSize: 0.14, gapSize: 0.1, transparent: true })
+        );
+        cutLine.computeLineDistances();
+        bill.add(billA, billB, cutLine);
+        F.scene.add(bill);
+        const F_P = particles(F.scene, { box: [24, 12, 24] });
+        const pinBill = document.getElementById("pin-bill"), pinWin = document.getElementById("pin-win"), pinCost = document.getElementById("pin-cost");
+        const sC = C.s2.clone();
+        F.draw = (t) => {
+          F_P.uTime.value = t;
+          const enter = out3(prog(t, CUT.s7, CUT.s7 + 0.8));
+          const sp = out3(prog(t, 34.1, 34.8));
+          bill.position.set(0, lerp(0.5, 2.4, enter) + 0.12 * Math.sin(t * 1.7), lerp(-7, 0, enter));
+          bill.rotation.set(1.18 + 0.05 * Math.sin(t * 1.3), lerp(1.4, 0.12, enter) + 0.05 * Math.sin(t * 0.9), 0.03 * Math.sin(t * 1.1));
+          billA.position.set(-BW / 2 + WA / 2 - 0.45 * sp, 0, 0);
+          billA.rotation.set(0, 0, 0.06 * sp);
+          billA.position.y = 0.25 * sp;
+          billB.position.set(BW / 2 - WB / 2 + 1.5 * sp, -0.5 * sp, 0.35 * sp);
+          billB.rotation.set(0.25 * sp, 0.2 * sp, -0.35 * sp);
+          cutLine.material.opacity = 1 - prog(t, 34.1, 34.3);
+          bodyA.color.copy(sC).lerp(C.signal, 0.85 * sp);
+          bodyA.emissive = bodyA.emissive || new THREE.Color();
+          bodyA.emissive.copy(C.signal).multiplyScalar(0.12 * sp);
+          lineA.color.copy(C.subtle).lerp(C.ink, sp);
+          bodyB.opacity = 1 - 0.55 * sp;
+          lineB.opacity = 1 - 0.55 * sp;
+          const tgt = V(0, 2.3, 0);
+          let pos = V(0.4 * Math.sin(t * 0.4), lerp(2.8, 2.5, prog(t, CUT.s7, CUT.s8)), lerp(11.5, 9.6, prog(t, CUT.s7, CUT.s8)));
+          pos = pushed(pos, tgt, kick(t, CUT.s7));
+          aim(F.cam, pos, tgt, 34, 1080);
+          pin(pinBill, V(0, 4.3, 0), F.cam, prog(t, 32.7, 33.0) * (1 - prog(t, 34.0, 34.2)));
+          const pa = billA.getWorldPosition(new THREE.Vector3()).add(V(0, 1.9, 0));
+          pin(pinWin, pa, F.cam, prog(t, 34.5, 34.8));
+          const pb = billB.getWorldPosition(new THREE.Vector3()).add(V(0, -1.6, 0));
+          pin(pinCost, pb, F.cam, prog(t, 34.45, 34.7), 70);
+          return F.cam;
+        };
+
+        // ── R · Riesgo: pocos racks que tambalean y China que se apaga (escena 8) ──────────────
+        const R = { scene: baseScene(20, 50, 14), cam: new THREE.PerspectiveCamera(36, 1, 0.1, 400) };
+        addFloor(R.scene, 90, C.ground, 1.0);
+        const few = [];
+        for (let k = 0; k < 4; k++) {
+          const g = new THREE.Group();
+          g.position.set((k - 1.5) * 2.1 - 1.4, 0, 0);
+          for (let u = 0; u < 6; u++) {
+            const un = mkUnit(k + u);
+            un.position.y = 0.42 + u * 0.86;
+            g.add(un);
+          }
+          R.scene.add(g);
+          few.push(g);
+        }
+        const china = new THREE.Group();
+        china.position.set(6.4, 0, 0.6);
+        const chinaUnits = [];
+        const cBody = std(C.s1, { roughness: 0.6, metalness: 0.25 });
+        for (let u = 0; u < 6; u++) {
+          const un = mkUnit(u + 2);
+          un.children[0].material = cBody;
+          un.position.y = 0.42 + u * 0.86;
+          china.add(un);
+          chinaUnits.push(un);
+        }
+        R.scene.add(china);
+        const chinaPad = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.06, 2.2), std(C.s2));
+        chinaPad.position.set(6.4, 0.03, 0.6);
+        chinaPad.receiveShadow = true;
+        R.scene.add(chinaPad);
+        const R_P = particles(R.scene, { box: [30, 14, 30] });
+        const pinFew = document.getElementById("pin-few"), pinCn = document.getElementById("pin-cn");
+        R.draw = (t) => {
+          R_P.uTime.value = t;
+          blink(t);
+          const amp = 0.055 * io3(prog(t, 36.5, 39.2));
+          few.forEach((g, k) => {
+            g.rotation.z = amp * Math.sin(t * 7.2 + k * 1.3);
+            g.rotation.x = amp * 0.5 * Math.sin(t * 5.1 + k * 2.1);
+          });
+          china.rotation.z = amp * 0.6 * Math.sin(t * 6.3 + 4);
+          chinaUnits.forEach((un, u) => {
+            const off = t >= 41.55 + (5 - u) * 0.07;
+            un.userData.leds.forEach((l, j) => (l.material = off ? offM : cool[(u + j) % 3]));
+          });
+          const pan = io3(prog(t, 40.16, 41.1));
+          const tgt = V(lerp(-1.4, 4.2, pan), 2.4, 0);
+          let pos = V(lerp(-0.8, 3.6, pan) + 0.6 * Math.sin(t * 0.5), lerp(4.2, 4.8, pan), lerp(14.5, 12.6, prog(t, CUT.s8, CUT.s9)));
+          pos = pushed(pos, tgt, kick(t, CUT.s8));
+          aim(R.cam, pos, tgt, 36, 1090);
+          pin(pinFew, V(-1.4, 5.9, 0), R.cam, prog(t, 37.0, 37.3) * (1 - prog(t, 40.1, 40.4)));
+          pin(pinCn, V(6.4, 5.9, 0.6), R.cam, prog(t, 40.3, 40.6));
+          return R.cam;
+        };
+
+        // ── Orquestación: qué escena 3D se ve en cada momento ──────────────────────────────────
+        draw3D = (t) => {
+          let S;
+          if (t < CUT.s3) S = A;
+          else if (t < CUT.s4) S = B;
+          else if (t < CUT.s5) S = G;
+          else if (t < CUT.s6) S = D;
+          else if (t < CUT.s7) S = E;
+          else if (t < CUT.s8) S = F;
+          else if (t < CUT.s9) S = R;
+          else S = D;
+          const cam = S.draw(t);
+          renderer.render(S.scene, cam);
+        };
+      }
+      const p3 = { t: 0 };
+      tl.fromTo(p3, { t: 0 }, { t: CUT.placa, immediateRender: false, duration: CUT.placa, ease: "none", onUpdate: () => draw3D(p3.t) }, 0);
+      draw3D(0);
+
+      tl.set({}, {}, CUT.end); // fija la duración total
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

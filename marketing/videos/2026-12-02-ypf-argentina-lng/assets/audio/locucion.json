@@ -1,0 +1,85 @@
+{
+  "duracion": 55.76,
+  "voz": "JXKQ929SO0LLl7spbEAI",
+  "modelo": "eleven_v4",
+  "caracteres": 818,
+  "tramos": [
+    [
+      0,
+      6.08,
+      "El viernes, YPF anunció lo que el Gobierno llama la mayor inversión de la historia argentina."
+    ],
+    [
+      6.64,
+      12.48,
+      "US$ 50.750 millones, a repartir en 24 años."
+    ],
+    [
+      12.72,
+      17.92,
+      "¿Es mucho? Es casi el 7 % de todo lo que produce el país en un año."
+    ],
+    [
+      18.4,
+      20.88,
+      "Más que todas las reservas del Banco Central."
+    ],
+    [
+      21.36,
+      25.64,
+      "Y la gran ampliación de gas de Qatar costó menos de US$ 30.000 millones."
+    ],
+    [
+      25.92,
+      29.6,
+      "¿Y qué se va a hacer? Exportar en barco el gas de Vaca Muerta."
+    ],
+    [
+      30,
+      35.04,
+      "Para eso se lo enfría a −162 °C, hasta que se hace líquido."
+    ],
+    [
+      35.52,
+      43.04,
+      "YPF, la italiana Eni y XRG, de Abu Dabi, van a poner dos fábricas flotantes frente a Río Negro."
+    ],
+    [
+      43.44,
+      47.56,
+      "Y un caño nuevo de 524 km desde Neuquén."
+    ],
+    [
+      47.84,
+      51.76,
+      "Si se cumple el plan, la primera arranca en 2030."
+    ],
+    [
+      51.84,
+      55.84,
+      "Por ahora, es una firma. Lo demás hay que construirlo."
+    ]
+  ],
+  "escenas": [
+    [
+      0,
+      12.48
+    ],
+    [
+      12.72,
+      25.64
+    ],
+    [
+      25.92,
+      35.04
+    ],
+    [
+      35.52,
+      51.76
+    ],
+    [
+      51.84,
+      55.84
+    ]
+  ]
+}

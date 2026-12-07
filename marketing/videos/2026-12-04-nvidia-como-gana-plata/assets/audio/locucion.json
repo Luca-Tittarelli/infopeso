@@ -1,0 +1,116 @@
+{
+  "duracion": 45.44,
+  "voz": "MjtZn5tagxL1RO6w9ER5",
+  "modelo": "eleven_v4",
+  "caracteres": 751,
+  "tramos": [
+    [
+      0,
+      3.52,
+      "Nvidia gana más de US$ 700 millones por día."
+    ],
+    [
+      3.92,
+      6.16,
+      "Y no vendiendo placas de video para jugar."
+    ],
+    [
+      6.4,
+      7.6,
+      "¿De dónde saca la plata?"
+    ],
+    [
+      8.08,
+      12.48,
+      "En su último trimestre facturó US$ 115.800 millones."
+    ],
+    [
+      12.88,
+      14.64,
+      "El doble que un año antes."
+    ],
+    [
+      14.88,
+      18.12,
+      "93 de cada 100 dólares salen de los centros de datos."
+    ],
+    [
+      18.32,
+      21.12,
+      "Los chips con los que funciona la inteligencia artificial."
+    ],
+    [
+      21.36,
+      25.92,
+      "Como en la fiebre del oro: mientras todos buscan oro, Nvidia vende las palas."
+    ],
+    [
+      26.16,
+      27.52,
+      "¿Quién compra las palas?"
+    ],
+    [
+      27.76,
+      32.12,
+      "Más de la mitad, los gigantes de la nube, que arman centros de datos enormes."
+    ],
+    [
+      32.32,
+      36.04,
+      "De cada US$ 100 que vende, US$ 56 son ganancia."
+    ],
+    [
+      36.24,
+      39.96,
+      "El riesgo: depende de que esos pocos clientes sigan gastando."
+    ],
+    [
+      40.16,
+      42.4,
+      "Y ya no cuenta con vender esos chips a China."
+    ],
+    [
+      42.64,
+      45.52,
+      "¿La fiebre del oro sigue, o se está por terminar?"
+    ]
+  ],
+  "escenas": [
+    [
+      0,
+      6.16
+    ],
+    [
+      6.4,
+      7.6
+    ],
+    [
+      8.08,
+      14.64
+    ],
+    [
+      14.88,
+      21.12
+    ],
+    [
+      21.36,
+      25.92
+    ],
+    [
+      26.16,
+      32.12
+    ],
+    [
+      32.32,
+      36.04
+    ],
+    [
+      36.24,
+      42.4
+    ],
+    [
+      42.64,
+      45.52
+    ]
+  ]
+}

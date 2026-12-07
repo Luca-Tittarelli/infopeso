@@ -1,0 +1,112 @@
+# Capítulo 0 — Gancho
+Nvidia gana más de setecientos millones de dólares por día. || Nvidia gana más de US$ 700 millones por día.
+No de facturación. De ganancia.
+Y hace treinta años vendía placas de video para jugar. || Y hace 30 años vendía placas de video para jugar.
+En este video te cuento de dónde sale esa plata, quién se la paga, por qué es tan difícil competirle y qué la puede frenar.
+
+# Capítulo 1 — De los videojuegos a la inteligencia artificial
+Nvidia nace en mil novecientos noventa y tres, en California. || Nvidia nace en 1993, en California.
+La fundan tres ingenieros: Jensen Huang, Chris Malachowsky y Curtis Priem.
+La idea era simple: hacer chips para que los videojuegos en tres dimensiones se vieran mejor. || La idea: chips para que los juegos en 3D se vieran mejor.
+En mil novecientos noventa y nueve lanza la GeForce, y Nvidia la presenta como la primera GPU del mundo. || En 1999 lanza la GeForce: «la primera GPU», según Nvidia.
+¿Qué es una GPU? Un chip que hace miles de cuentas chiquitas al mismo tiempo.
+Para dibujar una imagen, eso es perfecto: cada punto de la pantalla es una cuenta.
+Pero alguien se dio cuenta de que esas cuentas en paralelo servían para mucho más que jugar.
+
+En dos mil seis, Nvidia lanza CUDA. || En 2006, Nvidia lanza CUDA.
+Es el software que permite usar sus chips para cualquier cálculo, no solo para gráficos.
+Durante años pareció una apuesta rara.
+Hasta que en dos mil doce, una red neuronal llamada AlexNet ganó un concurso de reconocimiento de imágenes. || Hasta que en 2012 una red neuronal, AlexNet, ganó un concurso de imágenes.
+Y la habían entrenado con placas de Nvidia.
+Ahí empieza la inteligencia artificial moderna. Y Nvidia ya tenía el chip y el software listos.
+
+# Capítulo 2 — Los números
+Vamos a los números del último trimestre, de fines de julio a fines de octubre de dos mil veintiséis. || Último trimestre: 27/07 al 25/10/2026.
+Nvidia facturó ciento quince mil ochocientos millones de dólares. || Facturación: US$ 115.800 millones.
+Un año antes había facturado cincuenta y siete mil millones. || Un año antes: US$ 57.000 millones.
+O sea, el doble en doce meses. || El doble en 12 meses.
+Para el trimestre que viene espera ciento treinta mil millones. || Próximo trimestre: espera US$ 130.000 millones.
+
+Pero lo impresionante no es cuánto vende. Es cuánto le queda.
+De cada cien dólares que factura, cincuenta y seis son ganancia neta. || De cada US$ 100 que factura, US$ 56 son ganancia neta.
+Para que te des una idea, las quinientas empresas más grandes de Estados Unidos se quedan, en promedio, con menos de quince. || Promedio del S&P 500: 14,9 %.
+En el trimestre ganó sesenta y cinco mil trescientos millones de dólares. || Ganancia neta: US$ 65.300 millones.
+Dividido por los noventa y un días del trimestre, más de setecientos millones por día. || ÷ 91 días = más de US$ 700 millones por día.
+
+# Capítulo 3 — ¿De dónde sale la plata?
+Nvidia divide su negocio en dos partes.
+Una chica, que agrupa los videojuegos, las computadoras personales, los autos y los robots: ocho mil doscientos millones. || Edge Computing: US$ 8.200 millones.
+Y una gigante: los centros de datos, con ciento siete mil seiscientos millones. || Centros de datos: US$ 107.600 millones.
+Noventa y tres de cada cien dólares que entran a Nvidia vienen de ahí. || 93 de cada 100 dólares.
+Un centro de datos es un galpón enorme lleno de computadoras.
+Ahí se entrenan los modelos de inteligencia artificial, y ahí funcionan cada vez que le hacés una pregunta a un chatbot.
+Y lo que Nvidia vende no es un chip suelto.
+Vende sistemas completos: racks con decenas de chips conectados, el cableado que los une y el software para usarlos.
+Su sistema más nuevo se llama Vera Rubin, y según Nvidia es el lanzamiento que más rápido creció en su historia. || Vera Rubin: «el lanzamiento más rápido de su historia», según Nvidia.
+
+Es la vieja historia de la fiebre del oro.
+Cuando todos salen a buscar oro, el que se hace rico seguro es el que vende las palas.
+Hoy todos compiten por tener la mejor inteligencia artificial.
+Nvidia no tiene que ganar esa carrera. Le alcanza con venderles las palas a todos.
+
+# Capítulo 4 — ¿Quién paga?
+¿Y quién compra esas palas?
+Nvidia separa a sus clientes de centros de datos en dos grupos.
+Los gigantes de la nube, que Nvidia llama hiperescaladores: sesenta mil cien millones de dólares en el trimestre. || Hiperescaladores: US$ 60.100 millones.
+Más de la mitad de todo lo que factura la empresa. || 52 % de la facturación.
+Y el resto: nubes especializadas en inteligencia artificial, industrias y empresas, con cuarenta y siete mil quinientos millones. || Nubes de IA, industria y empresas: US$ 47.500 millones.
+Ese segundo grupo es el que más crece: casi se triplicó en un año. || +195 % en un año.
+Nvidia no publica los nombres de sus clientes en estos números.
+Pero el punto es claro: una parte enorme de la plata depende de unas pocas empresas que están gastando como nunca en centros de datos.
+
+# Capítulo 5 — ¿Por qué es tan difícil competirle?
+Si el negocio es tan bueno, ¿por qué no aparecen otros a vender palas?
+Aparecen. Pero Nvidia tiene cuatro ventajas que tardó décadas en construir.
+
+La primera, y la más importante, es CUDA.
+Hace veinte años que los programadores escriben su código para los chips de Nvidia. || CUDA: 20 años.
+Según la empresa, hoy son más de once millones. || Más de 11 millones de programadores, según Nvidia.
+Las herramientas, las librerías y los cursos están pensados para CUDA.
+Cambiarse a otro chip no es enchufar otra placa: es reescribir y volver a probar mucho de ese trabajo.
+Eso, en economía, se llama costo de cambio. Y es altísimo.
+
+La segunda: no vende un chip, vende el sistema entero.
+En dos mil veinte compró Mellanox, una empresa israelí de redes, por unos siete mil millones de dólares. || 2020: compra Mellanox por US$ 7.000 millones.
+Con eso suma los cables y los equipos que conectan miles de chips para que trabajen como si fueran uno solo.
+Chips, redes y software, todo de la misma marca y pensado para funcionar junto.
+
+La tercera: la velocidad.
+Huang le puso a Nvidia un ritmo de un chip nuevo por año.
+Cuando un competidor alcanza el chip de hoy, Nvidia ya está vendiendo el siguiente.
+
+Y la cuarta: no tiene fábricas.
+Diseña los chips y los fabrica TSMC, en Taiwán. || Los fabrica TSMC, en Taiwán.
+Eso le permite poner casi toda su plata en investigación, sin cargar con el costo de construir plantas.
+
+¿Cómo se ve todo esto en los números? En el margen bruto.
+De cada cien dólares que vende, después de pagar lo que cuesta fabricar, le quedan casi setenta y cinco. || Margen bruto: 74,8 %.
+Ese margen solo lo puede cobrar alguien que tiene pocos rivales de verdad.
+
+# Capítulo 6 — ¿Qué la puede frenar?
+Ahora, los riesgos. Porque los hay.
+El primero: depender de pocos clientes. Si esas empresas deciden gastar menos, Nvidia lo siente enseguida.
+El segundo: la competencia, que igual existe.
+Google y Amazon diseñan sus propios chips para inteligencia artificial, y AMD vende placas que compiten de frente.
+Y sus mayores clientes son, justamente, los que más incentivo tienen para depender menos de Nvidia.
+El tercero: China.
+En su pronóstico, Nvidia ya no cuenta con vender chips de centros de datos en China. || Pronóstico: sin chips de centros de datos para China.
+Y el cuarto, nuevo: el liderazgo.
+En noviembre, Huang renunció como CEO tras un escándalo. || 12/11/2026: Huang renuncia como CEO.
+Once días después, el directorio lo volvió a nombrar. || 23/11/2026: el directorio lo restituye.
+Pero la investigación interna sigue abierta. || La investigación interna sigue abierta.
+Y la acción viene en baja: a principios de diciembre, Nvidia valía menos que un año antes. || La acción, por debajo de hace un año.
+
+# Cierre
+Resumiendo.
+Nvidia gana plata vendiendo los chips, los sistemas y el software con los que funciona la inteligencia artificial.
+Factura el doble que hace un año, y de cada cien dólares, le quedan cincuenta y seis. || De cada US$ 100, le quedan US$ 56.
+Sus clientes son pocos y muy grandes.
+La pregunta es cuánto más va a durar la fiebre del oro.
+Y si cuando termine, todavía va a necesitar tantas palas.
+Esto no es una recomendación de inversión: es para que entiendas de dónde sale la plata.
+Si querés seguir tus acciones y CEDEARs en un solo lugar, entrá a infopeso punto com punto ar. || infopeso.com.ar/Cartera

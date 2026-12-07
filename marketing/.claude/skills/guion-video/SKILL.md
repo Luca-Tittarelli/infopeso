@@ -30,6 +30,8 @@ Basado en las referencias `story.md`, `film.md` y `types/explainer.md` de la ski
 
 ## Tabla de guion (entregable)
 
+En la columna «Visual», empezá cada escena con **[3D]** o **[2D]**. Estándar: 3D (three.js) para el gancho, la cifra o revelación central y la metáfora principal (2 o 3 escenas en un short; en un video largo, también las placas de capítulo); 2D para el resto. Ver `marca/guia-visual-para-piezas.md`.
+
 ```markdown
 **Título:** …   **Red:** Reels/TikTok/X   **Duración:** 18 s   **Pilar:** educativo
 **Idea en una frase:** …
@@ -37,7 +39,7 @@ Basado en las referencias `story.md`, `film.md` y `types/explainer.md` de la ski
 
 | # | Tiempo | Texto en pantalla | Locución (opcional) | Visual / movimiento (Pulso) |
 |---|--------|-------------------|---------------------|-----------------------------|
-| 1 | 0–2 s | «Mismo dólar, cuatro precios» | — | Titular Bricolage 800, ▲ late arriba |
+| 1 | 0–2 s | «Mismo dólar, cuatro precios» | — | [3D] Cuatro billetes low-poly que giran; titular Bricolage 800, ▲ late arriba |
 | 2 | 2–5 s | «Oficial $ 1.570» | «El del banco…» | Fila entra desde abajo, cifra en mono |
 | … | | | | |
 | n−1 | | «FUENTE: DOLARAPI · 06/11 18:00» | — | Etiqueta mono ink-subtle |

@@ -10,6 +10,11 @@ Traducción del manual Pulso (`../../brand/manual-de-marca.md`) a video, carruse
 - **▲ es la marca.** El punto de la «i» es una suba. Usá `assets/isotipo-triangulo.svg` como recurso gráfico (sello, viñeta, transición), pero nunca en lugar del logo.
 - **Tipografías:** Bricolage Grotesque 800 para titulares y cifras (tracking negativo), 400 para cuerpo; Geist Mono 500 en mayúsculas para etiquetas (`DÓLAR BLUE · VENTA`, `ACTUALIZADO 18:00`).
 - **Sin ruido:** sin sombras, degradés, glassmorphism, ilustraciones, emojis, stock photos de gente sonriendo con billetes.
+  - **Estándar de animación en video (desde 05/12/2026, pedido del usuario): 3D + 2D mezclados.**
+    - **3D (three.js) para los momentos importantes:** el gancho y su primer cuadro (miniatura), la cifra o revelación central, el «aha» de la explicación (la metáfora principal) y las placas de capítulo en videos largos. Objetos low-poly simples, sombras y niebla suaves.
+    - **2D (GSAP sobre HTML/SVG) para el resto:** contexto, listas, comparaciones secundarias, citas, fuente, aviso y cierre. Transiciones entre 3D y 2D con las cortinas de marca, no con fundidos planos.
+    - Proporción orientativa: en un short, 2 o 3 escenas en 3D y el resto en 2D; en un video largo, 3D al abrir cada capítulo y en su dato central.
+    - Siempre: el naranja como acento de datos, nada de caras, logos de terceros ni fotos. Partir de `videos/_plantilla-3d` (piezas 3D listas) o de `videos/_plantilla-dato` si el video es todo 2D.
 
 ## Escala tipográfica para video 1080 × 1920 (vertical)
 
@@ -53,3 +58,4 @@ Usá los SVG de `../../brand/logos/svg/` (copias en cada proyecto de video, carp
 ## Audio
 
 Música instrumental sobria (electrónica suave, minimal, tempo medio). Sin voces cantadas. Sonidos cortos tipo «tick» para el count-up y un golpe suave para el ▲. Obtenela con `/media-use` y anotá la licencia en el borrador.
+- **Audio en video:** mezcla final con pico ≤ −1 dBTP y LRA < 9 LU. **Videos largos (YouTube horizontal): −14 LUFS integrados.** Shorts y TikTok: −16 LUFS.

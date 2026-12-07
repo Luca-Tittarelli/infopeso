@@ -19,8 +19,9 @@ Estás trabajando en el **estudio de marketing de Infopeso** (infopeso.com.ar), 
 | `posteo-redes` | Formatos por red (X, Instagram, LinkedIn, TikTok/Reels) y armado del calendario semanal. |
 | `dato-del-dia` | Trae datos reales (dólar, riesgo país, inflación) con `herramientas/datos.mjs` y los convierte en posteo + video. |
 | `guion-video` | Guion de reel/short: gancho, beats, texto en pantalla, locución y duración por escena. |
-| `video-hyperframes` | Producir el video con HyperFrames usando la plantilla de marca (`videos/_plantilla-dato`). Se apoya en las skills oficiales `/hyperframes`, `/hyperframes-cli`, `/media-use`. |
+| `video-hyperframes` | Producir el video con HyperFrames usando las plantillas de marca (`videos/_plantilla-3d` para el estándar 3D + 2D, `videos/_plantilla-dato` para piezas solo 2D). Se apoya en las skills oficiales `/hyperframes`, `/hyperframes-cli`, `/media-use`. |
 | `revision-marca` | Checklist final de voz, compliance, formato de datos y estética antes de entregar. |
+| `video` | Fábrica de punta a punta, pensada para manejarla desde el celular: pedido → guion (OK) → locución con Lionel → render → MP4 → con «sí» explícito, subida a YouTube Shorts y TikTok por Claude in Chrome. |
 
 ## Subagentes (`.claude/agents/`)
 
@@ -38,10 +39,14 @@ Estás trabajando en el **estudio de marketing de Infopeso** (infopeso.com.ar), 
 - **Formato es-AR:** `$ 1.234,50`, `US$ 1.234,50`, `+2,15 %`, `−0,80 %` (signo menos real), `1.234 pb`.
 - **Commits:** no agregues `Co-Authored-By` ni menciones a Claude en commits ni PRs de este repo.
 
+## Locución
+
+La voz de los videos es **Lionel** (ElevenLabs, Voice Library, acento argentino, id `MjtZn5tagxL1RO6w9ER5`), con el modelo **Eleven v4**. Reemplazó a Pablo el 04/12/2026 por errores de pronunciación; para volver a Pablo: `--voz JXKQ929SO0LLl7spbEAI`. `node herramientas/locucion.mjs videos/<slug>/locucion.txt` la genera por API con los tiempos de cada frase. La clave está en `marketing/.env` (no se versiona) y le gana a cualquier `ELEVENLABS_API_KEY` del sistema: en esta PC hay otra global, de una cuenta gratuita, que no puede usar voces de la biblioteca.
+
 ## Flujo de trabajo de una pieza
 
 1. Brief corto (objetivo, red, pilar, CTA, fecha) → si falta algo importante, preguntá una sola vez.
 2. Borrador en `contenido/borradores/AAAA-MM-DD-slug.md` (plantilla en `contenido/plantilla-pieza.md`).
-3. Si hay video: carpeta nueva en `videos/AAAA-MM-DD-slug/` copiada de `_plantilla-dato`.
+3. Si hay video: carpeta nueva en `videos/AAAA-MM-DD-slug/` copiada de `_plantilla-3d` (estándar: 3D en los momentos importantes, 2D en el resto) o de `_plantilla-dato` si es todo 2D.
 4. `revision-marca` (o el subagente `revisor-marca`).
 5. Entregá el borrador y, cuando el usuario confirme que se publicó, movelo a `contenido/publicados/` y sumá una línea a `contenido/registro.md`.

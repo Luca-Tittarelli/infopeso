@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="es-AR" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <!-- PLANTILLA 3D + 2D · Infopeso · DEMO vertical 1080×1920 · 16,5 s · sin locución. Textos y cifras de EJEMPLO, no son datos.
+         Para pasar a horizontal (1920×1080): data-resolution="landscape" acá arriba, el viewport a width=1920, height=1080
+         y data-width/data-height del #root. motor3d.js y capa2d.css se adaptan solos (ver README.md).
+         Secuencia: [3D] gancho chip + rodillo → [2D] contexto → [3D] grilla de cubos → [2D] lista → placa → logo.
+         Regla: cada cuadro depende solo del tiempo (draw3D se llama desde la timeline; azar con semilla). -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Geist+Mono:wght@400;500&display=block"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/pulso-video.css" />
+    <link rel="stylesheet" href="assets/capa2d.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="assets/vendor/three.min.js"></script>
+    <style>
+      /* Ajustes propios de este video (solo tokens) */
+      #s1 .caja { top: 290px; }
+      #s3-cab { display: flex; align-items: flex-end; gap: 30px; }
+      #s3-n { font-size: 280px; line-height: 0.86; }
+      #s3-cab .lbl { padding-bottom: 22px; line-height: 1.3; color: var(--ink); }
+      #s3-ley { display: flex; gap: 40px; margin-top: 30px !important; color: var(--ink-muted); }
+      #s3-ley span { display: inline-flex; align-items: center; gap: 12px; }
+      #s3-ley i { display: inline-block; width: 26px; height: 26px; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="16.5" data-width="1080" data-height="1920">
+      <!-- Audio: node musica.mjs && node mezcla.mjs (--sin-voz en el demo) → assets/audio/mezcla.mp3. Los audios no se versionan:
+           si falta el archivo, generalo antes del check. -->
+      <audio id="audio" class="clip" data-start="0" data-duration="16.5" data-track-index="9" data-volume="1" src="assets/audio/mezcla.mp3"></audio>
+
+      <!-- 3D: un solo canvas WebGL; se oculta solo en los tramos 2D (tomas con null) -->
+      <canvas id="gl" class="clip" data-layout-allow-overflow width="1080" height="1920" data-start="0" data-duration="11.6" data-track-index="1"></canvas>
+      <div id="pins" class="clip" data-start="0" data-duration="11.6" data-track-index="2"></div>
+
+      <!-- 1 · [3D] Gancho: el cuadro 0 ya muestra la cifra final (miniatura honesta) -->
+      <div id="s1" class="escena clip" data-start="0" data-duration="3.4" data-track-index="3">
+        <div class="tag v-label"><i class="tri-ico"></i>Dato central · ejemplo</div>
+        <div class="caja">
+          <div class="v-label lbl">Etiqueta del dato</div>
+          <div class="v-hero num"><span class="cur">US$</span> <span id="s1-n">000</span> <span class="cur">M</span></div>
+          <div class="v-sub late" id="s1-sub">Texto de apoyo del gancho</div>
+        </div>
+      </div>
+
+      <!-- 2 · [2D] Contexto: titular + subtítulo -->
+      <div id="s2" class="escena esc2d clip" data-start="3.4" data-duration="2.6" data-track-index="4">
+        <div class="tag v-label"><i class="tri-ico"></i>Contexto</div>
+        <div class="caja" id="s2-t" style="top: 620px">
+          <div class="v-label lbl">Etiqueta de sección</div>
+          <div class="v-title">Titular de contexto en dos líneas</div>
+          <div class="v-sub muted">Subtítulo que explica el dato en una línea</div>
+        </div>
+      </div>
+
+      <!-- 3 · [3D] Grilla de cubos: el contador sigue a los cubos que se dan vuelta -->
+      <div id="s3" class="escena clip" data-start="6" data-duration="3" data-track-index="3">
+        <div class="caja">
+          <div id="s3-cab"><div id="s3-n" class="v-hero num">0</div><div class="lbl v-label">de cada<br />100 · ejemplo</div></div>
+          <div id="s3-ley" class="v-label late">
+            <span><i style="background: var(--signal)"></i>Grupo A</span>
+            <span><i style="background: var(--ink-subtle)"></i>Resto</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 · [2D] Lista -->
+      <div id="s4" class="escena esc2d clip" data-start="9" data-duration="2.6" data-track-index="4">
+        <div class="tag v-label"><i class="tri-ico"></i>En resumen</div>
+        <div class="caja" id="s4-t" style="top: 560px">
+          <div class="v-title">Tres puntos clave</div>
+          <ul class="d2-lista v-sub" id="s4-l">
+            <li>Primer punto de ejemplo</li>
+            <li>Segundo punto de ejemplo</li>
+            <li>Tercer punto de ejemplo</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Cortina de transición (cubre los cortes) -->
+      <div id="wipe" class="clip" data-start="3.1" data-duration="8.8" data-track-index="5"><i class="tri-ico"></i></div>
+
+      <!-- Placa de fuente y aviso -->
+      <div id="placa" class="clip" data-start="11.6" data-duration="2.4" data-track-index="6">
+        <i class="tri-ico"></i>
+        <span class="aviso">No es recomendación de inversión.</span>
+        <div class="fuente v-label">Fuente: [fuente] · DD/MM HH:MM</div>
+      </div>
+
+      <!-- Cierre: logo ≥ 2 s -->
+      <div id="outro" class="clip" data-start="14" data-duration="2.5" data-track-index="7">
+        <img src="assets/logo-principal-sobre-oscuro.svg" alt="Infopeso" />
+        <span class="url v-label">infopeso.com.ar</span>
+      </div>
+    </div>
+
+    <script src="assets/js/motor3d.js"></script>
+    <script src="assets/js/piezas.js"></script>
+    <script src="assets/js/capa2d.js"></script>
+    <script>
+      // ─── Tiempos (segundos de video). Con locución, salen de assets/audio/locucion.json ─────────
+      const CUT = { s2: 3.4, s3: 6.0, s4: 9.0, placa: 11.6, logo: 14.0, fin: 16.5 };
+      const tl = gsap.timeline({ paused: true });
+      semilla(20261205);
+
+      // ═══ 2D ═════════════════════════════════════════════════════════════════════════════════════
+      // 1 · Gancho: rodillo de dígitos que cae en el valor (cuadro 0 = valor final)
+      rodillo(tl, "#s1-n", "000", 0.2, 1.3);
+      D2.aparece(tl, "#s1-sub", 1.6);
+      // 2 · Contexto
+      D2.titular(tl, "#s2-t", CUT.s2 + 0.05);
+      // 3 · Grilla: el número lo escribe el draw 3D (abajo); la leyenda entra después
+      D2.punch(tl, "#s3 .caja", CUT.s3);
+      D2.aparece(tl, "#s3-ley", CUT.s3 + 1.4);
+      // 4 · Lista
+      D2.punch(tl, "#s4-t", CUT.s4);
+      D2.lista(tl, "#s4-l", CUT.s4 + 0.3, 0.3);
+      // Placa, cierre y cortinas
+      D2.placa(tl, CUT.placa, CUT.logo);
+      D2.cierre(tl, CUT.logo);
+      D2.cortinas(tl, [CUT.s2, CUT.s3, CUT.s4, CUT.placa]);
+
+      // ═══ 3D ═════════════════════════════════════════════════════════════════════════════════════
+      // A · Gancho: chip que gira sobre pistas con pulsos
+      const A = mkSet({ niebla: [16, 42], sombra: 12, piso: { color: C.s1, paso: 0 }, particulas: { box: [26, 12, 26] } });
+      const pistas = PZ.pistas({ alcance: 9 });
+      const chip = PZ.chip();
+      A.scene.add(pistas.grupo, chip.grupo);
+      mkPin(A, 1.9, 3.3, "Etiqueta anclada", "hot", V(0, 2.8, 0));
+      const keysA = [K(0, [0, 1.4, 0], 0.05, 10.5, 7.2), K(2.0, [0, 1.3, 0], 0.4, 8.4, 5.6), K(3.4, [0, 1.4, 0], 0.7, 7.6, 4.8)];
+      A.draw = (t, t0) => {
+        pistas.update(t);
+        chip.update(t);
+        return camPath(A, t, keysA, t0);
+      };
+
+      // G · Grilla de 100 cubos; 60 se dan vuelta (EJEMPLO)
+      const G = mkSet({ niebla: [20, 46], sombra: 12, piso: { color: C.ground, paso: 0 }, particulas: { box: [26, 12, 26] } });
+      const grilla = PZ.grilla({ total: 100, columnas: 10, encendidas: 60, t0: CUT.s3 + 0.3, dur: 1.6 });
+      G.scene.add(grilla.grupo);
+      const s3n = document.getElementById("s3-n");
+      const keysG = [K(CUT.s3, [0, 0, 0.4], 0.55, 11.5, 17, 540, 1250), K(CUT.s3 + 2, [0, 0, 0.4], 0.7, 11.2, 16.5, 540, 1250), K(CUT.s4, [0, 0, 0.4], 0.72, 11, 16, 540, 1250)];
+      G.draw = (t, t0) => {
+        s3n.textContent = grilla.update(t);
+        return camPath(G, t, keysG, t0);
+      };
+
+      tomas([[0, A], [CUT.s2, null], [CUT.s3, G], [CUT.s4, null]]);
+      atar3D(tl, CUT.placa);
+
+      tl.set({}, {}, CUT.fin); // fija la duración total
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

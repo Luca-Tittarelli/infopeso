@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="es-AR" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <!-- Video largo «¿De dónde saca la plata Nvidia?» · Infopeso · 1920×1080 · 30 fps · 437,18 s
+         Voz de Lionel (assets/audio/locucion.json). La mezcla inserta 2,6 s antes de cada capítulo para la placa 3D:
+         todos los tiempos se escriben en tiempo de voz y TIEMPOS.T(v) los pasa a tiempo de video (assets/js/tiempos.js).
+         3D con three.js r159 local (assets/vendor/three.min.js, MIT, three-LICENSE.txt): un solo canvas WebGL; draw3D(t)
+         se llama desde el onUpdate de un tween de la timeline, así cada cuadro depende solo del tiempo (sin
+         requestAnimationFrame, sin Math.random: el azar sale de un generador con semilla fija).
+         Escenas: assets/js/escenas-1.js (gancho, historia), escenas-2.js (números, de dónde sale, quién paga),
+         escenas-3.js (ventaja, riesgos, cierre, placas). Música: musica.mjs · mezcla: mezcla.mjs.
+         Guion y fuentes: contenido/borradores/2026-12-04-video-nvidia-como-gana-plata-largo.md -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Geist+Mono:wght@400;500&display=block"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/pulso-video.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="assets/vendor/three.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--ground-000); color: var(--ink); }
+      #root { position: relative; width: 100%; height: 100%; font-family: var(--font-display); background: var(--ground-000); overflow: hidden; }
+      #gl { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: block; z-index: 1; }
+      #stage { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+      #pins { position: absolute; inset: 0; z-index: 2; }
+
+      /* Bloques de texto (columna izquierda) */
+      .ov { position: absolute; left: var(--safe-x); top: 170px; width: 820px; opacity: 0; }
+      .ov > * + * { margin-top: 14px; }
+      .lab { font-family: var(--font-mono); font-size: 28px; line-height: 1.3; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
+      .hero { font-family: var(--font-display); font-size: 184px; line-height: 0.92; font-weight: 800; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .ttl { font-family: var(--font-display); font-size: 88px; line-height: 0.98; font-weight: 800; letter-spacing: -0.045em; }
+      .sub { font-family: var(--font-display); font-size: 52px; line-height: 1.12; font-weight: 700; letter-spacing: -0.02em; }
+      .muted2 { color: var(--ink-muted); }
+      .hl { color: var(--signal-text); }
+      .up { color: var(--up); }
+      .dn { color: var(--down); }
+      .num { font-variant-numeric: tabular-nums; }
+      .cur { font-size: 0.42em; letter-spacing: -0.02em; vertical-align: 0.12em; }
+      .badge { display: inline-flex; align-items: center; gap: 14px; font-family: var(--font-mono); font-size: 28px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--signal-text); padding: 10px 18px; border: 2px solid var(--signal); border-radius: 10px; opacity: 0; }
+      .strike-w { position: relative; display: inline-block; }
+      .strike { position: absolute; left: -2%; top: 52%; width: 104%; height: 10px; margin-top: -5px; background: var(--ink); border-radius: 5px; transform: scaleX(0); transform-origin: 0 50%; }
+      .chk { list-style: none; margin-top: 26px !important; }
+      .chk li { font-size: 44px; font-weight: 600; line-height: 1.25; color: var(--ink); opacity: 0; display: flex; align-items: center; gap: 18px; margin-top: 10px; }
+      .chk li::before { content: ""; width: 16px; height: 16px; border-radius: 3px; background: var(--ink-subtle); flex: none; }
+      .late { opacity: 0; }
+      .cta { display: inline-flex; align-items: center; gap: 22px; margin-top: 26px !important; font-family: var(--font-mono); font-size: 60px; font-weight: 500; color: var(--ink); padding: 22px 34px; border: 3px solid var(--line); border-radius: 18px; background: var(--surface-100); }
+      .tri-ico { display: inline-block; width: 28px; height: 25px; background: url(assets/isotipo-triangulo.svg) center / contain no-repeat; }
+      .cta .tri-ico { width: 48px; height: 43px; }
+
+      /* Capítulo actual (arriba a la izquierda) y progreso (arriba a la derecha) */
+      .tag { position: absolute; left: var(--safe-x); top: 60px; display: flex; align-items: center; gap: 14px; font-family: var(--font-mono); font-size: 28px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-subtle); opacity: 0; }
+      .tag .tri-ico { width: 24px; height: 21px; }
+      #prog { position: absolute; right: var(--safe-x); top: 72px; display: flex; gap: 8px; }
+      #prog i { position: relative; display: block; width: 56px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+      #prog b { position: absolute; inset: 0; background: var(--ink-muted); transform: scaleX(0); transform-origin: 0 50%; }
+
+      /* Etiquetas ancladas a puntos 3D */
+      .pin { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); white-space: nowrap; opacity: 0; font-size: 28px; color: var(--ink); padding: 8px 14px; border-radius: 8px; background: var(--ground-000); border: 2px solid var(--line); text-align: center; }
+      .pin.hot { color: var(--signal-text); border-color: var(--signal); }
+      .pin.dim { color: var(--ink-subtle); }
+
+      /* Placas de capítulo (título a la derecha del número de cubos) */
+      .pt { position: absolute; left: 1060px; top: 330px; width: 780px; z-index: 4; opacity: 0; }
+      .pt .lab { color: var(--ink-subtle); margin-bottom: 18px; }
+      .pt .ttl { font-size: 96px; }
+
+      /* Transición: panel que barre con el ▲ */
+      #wipe { position: absolute; inset: 0; z-index: 5; background: var(--surface-100); display: flex; align-items: center; justify-content: center; }
+      #wipe .tri-ico { width: 120px; height: 106px; }
+
+      /* Subtítulos (tramos de locucion.json, tal cual) */
+      #caps { position: absolute; left: 180px; right: 180px; bottom: 44px; height: 124px; z-index: 6; }
+      .cap { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; opacity: 0; }
+      .cap span { color: var(--ink); font-size: 40px; line-height: 1.24; font-weight: 600; text-align: center; max-width: 1500px; padding: 6px 18px; border-radius: 10px; background: var(--ground-000); }
+
+      /* Placa de fuentes y aviso */
+      #placa { position: absolute; inset: 0; background: var(--ground-000); z-index: 7; }
+      #placa .tri-ico { position: absolute; left: 50%; top: 300px; width: 52px; height: 46px; margin-left: -26px; }
+      #placa .aviso { position: absolute; left: 160px; right: 160px; top: 390px; text-align: center; font-size: 72px; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; color: var(--ink); }
+      #fuente { position: absolute; left: 180px; right: 180px; top: 560px; text-align: center; font-family: var(--font-mono); font-size: 28px; line-height: 1.65; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-subtle); }
+
+      /* Logo */
+      #outro { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 40px; align-items: center; justify-content: center; background: var(--ground-000); z-index: 8; }
+      #outro img { width: 620px; height: auto; }
+      #url { font-family: var(--font-mono); font-size: 32px; font-weight: 500; letter-spacing: 0.06em; color: var(--ink-subtle); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="437.18" data-width="1920" data-height="1080">
+      <audio id="audio" class="clip" data-start="0" data-duration="437.18" data-track-index="9" data-volume="1" src="assets/audio/mezcla.mp3"></audio>
+
+      <canvas id="gl" class="clip" data-layout-allow-overflow width="1920" height="1080" data-start="0" data-duration="426.38" data-track-index="1"></canvas>
+
+      <!-- Textos, etiquetas 3D, capítulo y progreso (los arma el script; cuadro 0 = la cifra real) -->
+      <div id="stage" class="clip" data-start="0" data-duration="426.38" data-track-index="2">
+        <div id="pins"></div>
+        <div id="prog"></div>
+      </div>
+
+      <!-- Transición -->
+      <div id="wipe" class="clip" data-start="10" data-duration="417" data-track-index="4"><i class="tri-ico"></i></div>
+
+      <!-- Subtítulos -->
+      <div id="caps" class="clip" data-start="0" data-duration="426.38" data-track-index="5"></div>
+
+      <!-- Fuentes y aviso -->
+      <div id="placa" class="clip" data-start="426.38" data-duration="7.6" data-track-index="6">
+        <i class="tri-ico"></i>
+        <span class="aviso">No es recomendación de inversión.</span>
+        <div id="fuente">Fuentes: Nvidia (comunicados 17/11/2026 y 27/04/2020, 8-K 23/11/2026, comentario del CFO, línea de tiempo) · FactSet · Krizhevsky et al. 2012 · StockAnalysis (04/12/2026) · cálculos propios</div>
+      </div>
+
+      <!-- Logo -->
+      <div id="outro" class="clip" data-start="433.98" data-duration="3.2" data-track-index="7">
+        <img src="assets/logo-principal-sobre-oscuro.svg" alt="Infopeso" />
+        <span id="url">infopeso.com.ar</span>
+      </div>
+    </div>
+
+    <script src="assets/js/tiempos.js"></script>
+    <script src="assets/js/base.js"></script>
+    <script src="assets/js/escenas-1.js"></script>
+    <script src="assets/js/escenas-2.js"></script>
+    <script src="assets/js/escenas-3.js"></script>
+    <script>
+      const { T, PLATES, GAP, TITLES, PLACA, LOGO, END, SHOTS, CAPS, SPL } = TIEMPOS;
+      const tl = gsap.timeline({ paused: true });
+      const stage = document.getElementById("stage");
+      const $ = (id) => document.getElementById(id);
+      const VEND = PLACA - GAP * PLATES.length; // fin del video en tiempo de voz
+      const Tb = (v) => v + GAP * SPL.filter((s) => s < v).length; // para finales: un corte de capítulo cierra antes de la placa
+
+      // ─── Bloques de texto: entran con un empujón corto y salen antes del siguiente ─────────────
+      function ov(v0, v1, html, o = {}) {
+        const el = document.createElement("div");
+        el.className = "ov " + (o.cls || "");
+        if (o.top) el.style.top = o.top + "px";
+        el.innerHTML = html;
+        stage.appendChild(el);
+        const a = T(v0), b = Math.min(Tb(v1), PLACA);
+        if (v0 <= 0) el.style.opacity = 1;
+        else tl.fromTo(el, { opacity: 0, y: 60, scale: 1.04 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "expo.out", immediateRender: false }, a);
+        tl.fromTo(el, { opacity: 1, y: 0 }, { opacity: 0, y: -30, duration: 0.22, ease: "power2.in", immediateRender: false }, b - 0.22);
+        return el;
+      }
+      // Elemento interno que aparece más tarde
+      const late = (sel, v) => tl.fromTo(sel, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out", immediateRender: false }, T(v));
+      // Contador (el valor final queda fijo al terminar)
+      const fmt1 = (x) => new Intl.NumberFormat("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(x);
+      function count(id, from, to, v0, dur, f = fmt) {
+        const el = $(id), o = { v: from };
+        el.textContent = f(from);
+        tl.fromTo(o, { v: from }, { v: to, duration: dur, ease: "power2.out", immediateRender: false, onUpdate: () => (el.textContent = f(o.v)) }, T(v0));
+      }
+      const strike = (id, v) => tl.fromTo("#" + id, { scaleX: 0 }, { scaleX: 1, duration: 0.3, ease: "power3.out", immediateRender: false }, T(v));
+      const M = (id, v0 = 0) => `<span class="cur">US$</span> <span id="${id}">${v0}</span> <span class="cur">M</span>`;
+
+      // Gancho
+      ov(0, 6.6, `<div class="lab">Gana más de</div><div class="hero num">US$ <span id="roll-n">700</span> M</div><div class="sub">por día</div>
+        <div class="sub"><span class="strike-w muted2 late" id="g-fact">de facturación<i class="strike" id="g-strike"></i></span>&nbsp; <span class="hl late" id="g-gan">de ganancia</span></div>`, { top: 200 });
+      late("#g-fact", 4.2); strike("g-strike", 4.95); late("#g-gan", 5.3);
+      ov(6.72, 10.3, `<div class="lab">Hace 30 años vendía</div><div class="ttl">Placas de video para jugar</div>`);
+      ov(10.3, 18.02, `<div class="sub">En este video</div>`, { top: 130 });
+      // Capítulo 1
+      ov(18.24, 27.0, `<div class="lab">Nace en California</div><div class="hero num">1993</div><div class="sub late" id="h-fund">Tres ingenieros la fundan</div>`);
+      late("#h-fund", 21.9);
+      ov(27.12, 32.9, `<div class="lab">La idea</div><div class="ttl">Chips para que los juegos en 3D se vieran mejor</div>`);
+      ov(32.96, 39.1, `<div class="lab">«La primera GPU», según Nvidia</div><div class="hero num">1999</div><div class="sub">GeForce 256</div>`);
+      ov(39.28, 44.1, `<div class="ttl">¿Qué es una GPU?</div><div class="sub muted2 late" id="gpu-s">Un chip que hace miles de cuentas chiquitas al mismo tiempo</div>`);
+      late("#gpu-s", 40.5);
+      ov(44.16, 49.36, `<div class="sub">Para dibujar una imagen es perfecto: cada punto de la pantalla es una cuenta</div>`);
+      ov(49.41, 54.42, `<div class="sub">Esas cuentas en paralelo sirven para mucho más que jugar</div>`);
+      ov(54.48, 62.35, `<div class="hero num">2006</div><div class="ttl">CUDA</div><div class="lab late" id="cuda-l">Software para usar sus chips en cualquier cálculo, no solo gráficos</div>`);
+      late("#cuda-l", 57.2);
+      ov(62.4, 64.65, `<div class="lab">Durante años, una apuesta rara</div><div class="hero num" id="yr">2006</div>`);
+      count("yr", 2006, 2011, 62.6, 1.6, (x) => String(Math.round(x)));
+      ov(64.72, 73.6, `<div class="hero num">2012</div><div class="ttl">AlexNet</div><div class="lab">Red neuronal · ganó un concurso de imágenes</div>`);
+      ov(73.76, 80.04, `<div class="ttl">Empieza la IA moderna</div><div class="sub muted2 late" id="ia-s">Y Nvidia ya tenía el chip y el software listos</div>`);
+      late("#ia-s", 75.4);
+      // Capítulo 2
+      ov(80.4, 86.0, `<div class="lab">Último trimestre · 27/07 – 25/10/2026</div><div class="hero num">91 días</div>`);
+      ov(86.08, 100.6, `<div class="lab">Facturación del trimestre</div><div class="hero num">${M("c-fact")}</div><div class="badge" id="b-doble"><span>▲</span>+103 % · el doble en 12 meses</div>`);
+      count("c-fact", 0, 115800, 86.3, 2.4);
+      late("#b-doble", 94.3);
+      ov(100.88, 104.85, `<div class="ttl">No es cuánto vende: es cuánto le queda</div>`);
+      ov(104.85, 109.1, `<div class="lab">De cada US$ 100 que factura</div><div class="hero num"><span class="cur">US$</span> <span id="c-56">100</span></div><div class="sub">son ganancia neta</div>`);
+      count("c-56", 100, 56, 104.9, 0.9);
+      ov(109.28, 116.2, `<div class="lab">Margen neto del trimestre</div><div class="hero num"><span id="c-564">0</span> %</div><div class="sub muted2 late" id="sp-s">Promedio de las 500 grandes de EE. UU.: 14,9 %</div>`);
+      count("c-564", 0, 56.4, 109.7, 1.4, fmt1);
+      late("#sp-s", 111.9);
+      ov(116.32, 120.7, `<div class="lab">Ganancia neta del trimestre</div><div class="hero num">${M("c-gan")}</div>`);
+      count("c-gan", 0, 65300, 116.5, 2.0);
+      ov(120.72, 125.9, `<div class="lab">÷ 91 días = más de</div><div class="hero num">${M("c-dia")}</div><div class="sub">por día</div>`);
+      count("c-dia", 0, 700, 122.2, 1.0);
+      // Capítulo 3
+      ov(126.08, 128.65, `<div class="ttl">Dos negocios</div>`);
+      ov(128.72, 135.6, `<div class="lab">Edge Computing</div><div class="hero num">${M("c-edge")}</div><div class="sub muted2">Juegos, PC, autos y robots</div>`);
+      count("c-edge", 0, 8200, 128.9, 1.2);
+      ov(135.76, 141.32, `<div class="lab">Centros de datos</div><div class="hero num">${M("c-dc")}</div>`);
+      count("c-dc", 0, 107600, 135.9, 2.2);
+      ov(141.36, 145.5, `<div class="hero num" id="grid-n">0</div><div class="lab">de cada 100 dólares<br />salen de los centros de datos</div>`);
+      ov(145.84, 149.4, `<div class="sub">Un centro de datos: un galpón enorme lleno de computadoras</div>`);
+      ov(149.44, 152.5, `<div class="sub">Ahí se entrenan los modelos de inteligencia artificial</div>`);
+      ov(152.5, 155.86, `<div class="sub">Y ahí funcionan cada vez que le hacés una pregunta a un chatbot</div>`);
+      ov(155.87, 158.5, `<div class="lab">Lo que vende no es</div><div class="ttl"><span class="strike-w">un chip suelto<i class="strike" id="s-chip"></i></span></div>`);
+      strike("s-chip", 157.2);
+      ov(158.64, 166.22, `<div class="ttl">Vende sistemas completos</div><ul class="chk"><li id="k1">Racks con decenas de chips</li><li id="k2">El cableado que los une</li><li id="k3">El software para usarlos</li></ul>`);
+      late("#k1", 159.4); late("#k2", 162.6); late("#k3", 164.2);
+      ov(166.24, 173.1, `<div class="lab">Su sistema más nuevo</div><div class="ttl">Vera Rubin</div><div class="sub muted2 late" id="vr-s">«El lanzamiento más rápido de su historia», según Nvidia</div>`);
+      late("#vr-s", 167.4);
+      ov(173.2, 177.6, `<div class="lab">Como en la fiebre del oro</div><div class="ttl">Todos buscan oro.</div>`);
+      ov(177.6, 180.4, `<div class="lab">Como en la fiebre del oro</div><div class="ttl">Gana seguro el que vende las palas.</div>`);
+      ov(180.48, 184.2, `<div class="sub">Hoy todos compiten por tener la mejor inteligencia artificial</div>`);
+      ov(184.24, 189.02, `<div class="ttl">A Nvidia le alcanza con venderles las palas a todos</div>`);
+      // Capítulo 4
+      ov(189.12, 194.5, `<div class="ttl">¿Quién compra las palas?</div><div class="lab late" id="q-2g">Dos grupos de clientes de centros de datos</div>`);
+      late("#q-2g", 191.0);
+      ov(194.64, 201.6, `<div class="lab">Hiperescaladores · gigantes de la nube</div><div class="hero num">${M("c-hyp")}</div>`);
+      count("c-hyp", 0, 60100, 194.8, 2.0);
+      ov(201.76, 204.5, `<div class="hero num"><span id="c-52">0</span> %</div><div class="lab">de toda la facturación</div>`);
+      count("c-52", 0, 52, 201.9, 1.0);
+      ov(204.64, 212.66, `<div class="lab">Nubes de IA, industria y empresas</div><div class="hero num">${M("c-ai")}</div>`);
+      count("c-ai", 0, 47500, 204.9, 2.0);
+      ov(212.68, 217.16, `<div class="hero num up">▲ +<span id="c-195">0</span> %</div><div class="lab">en un año · el grupo que más crece</div>`);
+      count("c-195", 0, 195, 212.8, 1.0);
+      ov(217.28, 220.66, `<div class="sub">Nvidia no publica los nombres de sus clientes en estos números</div>`);
+      ov(220.67, 228.54, `<div class="ttl">Depende de unas pocas empresas</div><div class="sub muted2 late" id="few-s">que gastan como nunca en centros de datos</div>`);
+      late("#few-s", 223.6);
+      // Capítulo 5
+      ov(228.64, 232.3, `<div class="ttl">¿Por qué no aparecen otros a vender palas?</div>`);
+      ov(232.48, 237.4, `<div class="ttl">Aparecen.</div><div class="sub muted2 late" id="ap-s">Pero Nvidia tiene 4 ventajas que tardó décadas en construir</div>`);
+      late("#ap-s", 233.6);
+      ov(237.52, 240.6, `<div class="lab">Ventaja 1 · la más importante</div><div class="ttl">CUDA</div>`);
+      ov(240.8, 245.1, `<div class="lab">Programando para chips de Nvidia</div><div class="hero num"><span id="c-20">0</span> años</div>`);
+      count("c-20", 0, 20, 241.0, 2.5);
+      ov(245.2, 248.2, `<div class="lab">Más de</div><div class="hero num">11 millones</div><div class="sub muted2">de programadores, según Nvidia</div>`);
+      ov(248.32, 252.9, `<div class="sub">Herramientas, librerías y cursos: todo pensado para CUDA</div>`);
+      ov(252.96, 259.1, `<div class="ttl">Cambiarse no es enchufar otra placa</div><div class="sub muted2 late" id="re-s">Es reescribir y volver a probar mucho trabajo</div>`);
+      late("#re-s", 255.0);
+      ov(259.2, 264.0, `<div class="lab">En economía se llama</div><div class="ttl">Costo de cambio</div><div class="sub late" id="cc-s">Y es altísimo</div>`);
+      late("#cc-s", 262.4);
+      ov(264.08, 267.7, `<div class="lab">Ventaja 2</div><div class="ttl">Vende el sistema entero</div>`);
+      ov(267.92, 273.9, `<div class="hero num">2020</div><div class="ttl">Compra Mellanox</div><div class="lab">Redes · empresa israelí · US$ 7.000 M</div>`);
+      ov(274.08, 280.2, `<div class="sub">Cables y equipos que conectan miles de chips para que trabajen como uno solo</div>`);
+      ov(280.32, 285.7, `<div class="ttl">Chips + redes + software</div><div class="lab late" id="mm-l">Todo de la misma marca, pensado para funcionar junto</div>`);
+      late("#mm-l", 282.4);
+      ov(285.84, 287.98, `<div class="lab">Ventaja 3</div><div class="ttl">La velocidad</div>`);
+      ov(288.08, 291.6, `<div class="ttl">Un chip nuevo por año</div><div class="lab">El ritmo que le puso Huang</div>`);
+      ov(291.68, 296.1, `<div class="sub">Cuando un competidor alcanza el chip de hoy, Nvidia ya vende el siguiente</div>`);
+      ov(296.24, 298.6, `<div class="lab">Ventaja 4</div><div class="ttl">No tiene fábricas</div>`);
+      ov(298.8, 302.35, `<div class="lab">Nvidia diseña · los fabrica</div><div class="ttl">TSMC, en Taiwán</div>`);
+      ov(302.4, 308.34, `<div class="sub">Pone casi toda su plata en investigación, sin el costo de construir plantas</div>`);
+      ov(308.48, 311.85, `<div class="ttl">Se ve en el margen bruto</div>`);
+      ov(311.92, 318.1, `<div class="lab">Margen bruto · 3.er trim. fiscal 2027</div><div class="hero num"><span id="c-748">0</span> %</div><div class="sub muted2 late" id="mb-s">De cada US$ 100 que vende, después de fabricar, le quedan casi US$ 75</div>`);
+      count("c-748", 0, 74.8, 312.1, 2.0, fmt1);
+      late("#mb-s", 314.4);
+      ov(318.12, 322.2, `<div class="sub">Ese margen solo lo cobra alguien con pocos rivales de verdad</div>`);
+      // Capítulo 6
+      ov(322.48, 325.3, `<div class="ttl">Los riesgos</div><div class="lab">Porque los hay</div>`);
+      ov(325.36, 328.6, `<div class="lab">Riesgo 1</div><div class="ttl">Depender de pocos clientes</div>`);
+      ov(328.6, 332.36, `<div class="sub">Si esas empresas gastan menos, Nvidia lo siente enseguida</div>`);
+      ov(332.56, 335.82, `<div class="lab">Riesgo 2</div><div class="ttl">La competencia</div>`);
+      ov(335.92, 342.5, `<div class="sub">Google y Amazon diseñan sus propios chips de IA; AMD vende placas que compiten de frente</div>`);
+      ov(342.56, 348.44, `<div class="sub">Sus mayores clientes son los que más incentivo tienen para depender menos de Nvidia</div>`);
+      ov(348.64, 350.38, `<div class="lab">Riesgo 3</div><div class="ttl">China</div>`);
+      ov(350.48, 355.1, `<div class="sub">En su pronóstico, Nvidia ya no cuenta con vender chips de centros de datos en China</div>`);
+      ov(355.2, 357.9, `<div class="lab">Riesgo 4 · nuevo</div><div class="ttl">El liderazgo</div>`);
+      ov(358.08, 362.3, `<div class="lab">12/11/2026</div><div class="ttl">Jensen Huang renuncia como CEO</div><div class="sub muted2">El fundador, más de 30 años al frente</div>`);
+      ov(362.4, 365.9, `<div class="lab">23/11/2026</div><div class="ttl">El directorio lo vuelve a nombrar</div>`);
+      ov(365.95, 368.9, `<div class="ttl">La investigación interna</div><div class="sub muted2">sigue abierta</div>`);
+      ov(369.04, 374.56, `<div class="ttl"><span class="dn">▼</span> La acción, por debajo de hace un año</div><div class="lab">A principios de diciembre de 2026</div>`);
+      // Cierre
+      ov(374.72, 381.6, `<div class="ttl">En resumen</div>`, { top: 130 });
+      ov(381.76, 386.6, `<div class="lab">Factura el doble que hace un año, y de cada US$ 100</div><div class="hero num"><span class="cur">US$</span> <span id="c-56b">100</span></div><div class="sub">le quedan</div>`);
+      count("c-56b", 100, 56, 381.9, 0.9);
+      ov(386.64, 389.2, `<div class="ttl">Sus clientes: pocos y muy grandes</div>`);
+      ov(389.36, 396.3, `<div class="ttl">¿Cuánto más va a durar la fiebre del oro?</div><div class="sub muted2 late" id="pal-s">¿Y va a necesitar tantas palas?</div>`);
+      late("#pal-s", 392.7);
+      ov(396.48, 401.45, `<div class="ttl">No es recomendación de inversión.</div><div class="sub muted2">Es para que entiendas de dónde sale la plata.</div>`);
+      ov(401.52, VEND, `<div class="sub">Seguí tus acciones y CEDEARs en un solo lugar</div><div class="cta"><i class="tri-ico"></i>infopeso.com.ar/Cartera</div>`);
+
+      // Rodillo del gancho: cada dígito gira a su velocidad y cae en 7-0-0 (el cuadro 0 ya muestra 700)
+      const rollEl = $("roll-n");
+      const roll = { e: 1 };
+      const drawRoll = () => (rollEl.textContent = [7, 0, 0].map((d, i) => Math.floor(d + 10 * (2 + i) * roll.e) % 10).join(""));
+      tl.fromTo(roll, { e: 0 }, { e: 1, duration: 1.3, ease: "power3.out", immediateRender: false, onUpdate: drawRoll }, 0.2);
+
+      // ─── Capítulo actual y barra de progreso ─────────────────────────────────────────────────────
+      const CHAP_NAMES = ["Nvidia · 3.er trim. fiscal 2027", ...TITLES.map(([l, t, n]) => (n === "▲" ? "Cierre · en resumen" : n + " · " + t))];
+      const chapA = [0, ...PLATES.map((p) => p + GAP)], chapB = [...PLATES, PLACA];
+      const progEl = $("prog");
+      CHAP_NAMES.forEach((name, c) => {
+        const tag = document.createElement("div");
+        tag.className = "tag";
+        tag.innerHTML = '<i class="tri-ico"></i><span></span>';
+        tag.lastChild.textContent = name;
+        stage.appendChild(tag);
+        if (c === 0) tag.style.opacity = 1;
+        else tl.fromTo(tag, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out", immediateRender: false }, chapA[c] + 0.1);
+        tl.set(tag, { opacity: 0 }, chapB[c]);
+        const seg = document.createElement("i");
+        seg.innerHTML = "<b></b>";
+        progEl.appendChild(seg);
+        tl.fromTo(seg.firstChild, { scaleX: 0 }, { scaleX: 1, duration: chapB[c] - chapA[c], ease: "none", immediateRender: false }, chapA[c]);
+      });
+
+      // ─── Placas de capítulo: título a la derecha (los cubos son 3D) ───────────────────────────────
+      PLATES.forEach((p, k) => {
+        const el = document.createElement("div");
+        el.className = "pt";
+        el.innerHTML = '<div class="lab"></div><div class="ttl"></div>';
+        el.firstChild.textContent = TITLES[k][0];
+        el.lastChild.textContent = TITLES[k][1];
+        stage.appendChild(el);
+        tl.fromTo(el, { opacity: 0, x: 70 }, { opacity: 1, x: 0, duration: 0.55, ease: "expo.out", immediateRender: false }, p + 0.3)
+          .fromTo(el, { opacity: 1 }, { opacity: 0, duration: 0.15, immediateRender: false }, p + GAP - 0.15);
+      });
+
+      // ─── Subtítulos: entran hasta 0,35 s antes de que se digan y quedan hasta el siguiente (nunca sobre una placa) ─
+      const caps = $("caps");
+      const plateIn = (a, b) => PLATES.find((p) => p > a && p <= b);
+      const capOn = (i) => {
+        if (i === 0) return 0;
+        const s = T(CAPS[i][0]);
+        const pe = PLATES.map((p) => p + GAP).filter((e) => e <= s + 0.01).pop() || 0;
+        return Math.max(s - 0.35, T(CAPS[i - 1][1]), pe);
+      };
+      // Tiempo mínimo de lectura: si un tramo corto no llega, el siguiente entra hasta 0,25 s después de que se dice
+      const need = (txt) => 0.95 * (0.5 + 0.3 * txt.split(/\s+/).length);
+      const ON = [];
+      CAPS.forEach(([a, b, text], i) => (ON[i] = i === 0 ? 0 : Math.min(Math.max(capOn(i), ON[i - 1] + need(CAPS[i - 1][2])), T(a) + 0.25)));
+      CAPS.forEach(([a, b, text], i) => {
+        const el = document.createElement("div");
+        el.className = "cap";
+        el.innerHTML = "<span></span>";
+        el.firstChild.textContent = text;
+        caps.appendChild(el);
+        const on = ON[i];
+        let off = i < CAPS.length - 1 ? ON[i + 1] : PLACA;
+        const pl = plateIn(T(b) - 0.01, off);
+        if (pl !== undefined) off = pl;
+        if (i === 0) {
+          el.style.opacity = 1;
+          tl.set(el, { opacity: 0 }, off);
+        } else tl.set(el, { opacity: 1 }, on).set(el, { opacity: 0 }, off);
+      });
+
+      // ─── Transiciones: el panel barre en cada cambio de set y al entrar y salir de cada placa ──────
+      const wipe = $("wipe");
+      gsap.set(wipe, { yPercent: 100, xPercent: 0 });
+      const cuts = [];
+      SHOTS.forEach(([v], i) => { if (i > 0 && !SPL.some((s) => Math.abs(s - v) < 0.05)) cuts.push(T(v)); });
+      PLATES.forEach((p) => cuts.push(p, p + GAP));
+      cuts.push(PLACA);
+      cuts.sort((a, b) => a - b).forEach((c, i) => {
+        const ax = i % 2 ? "xPercent" : "yPercent", other = i % 2 ? "yPercent" : "xPercent";
+        tl.fromTo(wipe, { [ax]: 100, [other]: 0 }, { [ax]: 0, duration: 0.15, ease: "power2.in", immediateRender: false }, c - 0.15)
+          .to(wipe, { [ax]: -100, duration: 0.24, ease: "power3.out" }, c + 0.02);
+        tl.fromTo("#wipe .tri-ico", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.12, ease: "power3.out", immediateRender: false }, c - 0.12);
+      });
+
+      // ─── Placa de fuentes y logo ────────────────────────────────────────────────────────────────
+      tl.fromTo("#placa .tri-ico", { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "expo.out", immediateRender: false }, PLACA + 0.05)
+        .fromTo("#fuente", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.out", immediateRender: false }, PLACA + 0.2)
+        .fromTo("#placa .aviso", { scale: 1 }, { scale: 1.04, duration: LOGO - PLACA, ease: "none", immediateRender: false }, PLACA)
+        .fromTo("#fuente", { y: 0 }, { y: -12, duration: LOGO - PLACA, ease: "none", immediateRender: false }, PLACA)
+        .fromTo("#outro img", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.55, ease: "expo.out", immediateRender: false }, LOGO + 0.05)
+        .fromTo("#url", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power1.out", immediateRender: false }, LOGO + 0.2);
+
+      // ═══ 3D: qué set se ve en cada momento ═══════════════════════════════════════════════════════
+      function locate(t) {
+        for (let k = 0; k < PLATES.length; k++) if (t >= PLATES[k] && t < PLATES[k] + GAP) return { plate: k, lt: t - PLATES[k] };
+        let n = 0;
+        for (const p of PLATES) if (t >= p + GAP) n++;
+        return { plate: -1, v: t - GAP * n };
+      }
+      function draw3D(t) {
+        fontsCheck();
+        MAT.gold.emissiveIntensity = 0.08;
+        const L = locate(t);
+        let S, cam, v = -1;
+        if (L.plate >= 0) {
+          S = SETS.PLATE;
+          cam = S.drawPlate(L.lt, L.plate, t);
+        } else {
+          v = L.v;
+          let i = 0;
+          while (i < SHOTS.length - 1 && v >= SHOTS[i + 1][0]) i++;
+          S = SETS[SHOTS[i][1]];
+          blink(v);
+          cam = S.draw(v, SHOTS[i][0]);
+        }
+        drawPins(S, v, cam);
+        renderer.render(S.scene, cam);
+      }
+      const p3 = { t: 0 };
+      tl.fromTo(p3, { t: 0 }, { t: PLACA, immediateRender: false, duration: PLACA, ease: "none", onUpdate: () => draw3D(p3.t) }, 0);
+      draw3D(0);
+
+      tl.set({}, {}, END); // fija la duración total
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

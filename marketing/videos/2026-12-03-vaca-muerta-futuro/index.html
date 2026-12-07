@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="es-AR" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <!-- Short «Qué le espera a Vaca Muerta» · Infopeso · 1080×1920 · 60,4 s
+         Escenas ajustadas a assets/audio/locucion.json (voz de Pablo, ElevenLabs). Música: musica.mjs (sintetizada).
+         Escena 3: oleoducto en 3D con three.js r159 local (assets/vendor/three.min.js, licencia MIT en three-LICENSE.txt;
+         se le quitó solo el console.warn de deprecación de la primera línea).
+         El 3D se dibuja desde la timeline (draw3D(t) en el onUpdate de un tween): cada cuadro depende solo del tiempo.
+         Zonas: gráfica (220–1380) · subtítulos (1390–1540) · libre para la interfaz de la red (1540–1920).
+         Guion y fuentes: contenido/borradores/2026-12-03-short-vaca-muerta-futuro.md -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Geist+Mono:wght@400;500&display=block"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/pulso-video.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="assets/vendor/three.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--ground-000); color: var(--ink); }
+      #root { position: relative; width: 100%; height: 100%; font-family: var(--font-display); background: var(--ground-000); }
+
+      .scene { position: absolute; inset: 0; overflow: hidden; background: var(--ground-000); }
+      .box { position: absolute; left: var(--safe-x); right: var(--safe-x); }
+      .tag { top: var(--safe-top); display: flex; align-items: center; gap: 16px; font-size: 30px; color: var(--ink-subtle); }
+      .tag img { width: 28px; height: auto; }
+      .lbl { font-size: 30px; color: var(--ink-subtle); margin-top: 22px; }
+      .swap { position: absolute; left: 0; right: 0; top: 0; }
+      .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .flash { position: absolute; left: -32px; top: -20px; right: -32px; height: 240px; background: var(--surface-200); border-radius: 24px; opacity: 0; }
+
+      /* Escalera HOY → 2027 → 2030 (escenas 2 a 4) */
+      #stepper { top: var(--safe-top); display: flex; align-items: center; gap: 22px; font-size: 32px; }
+      #stepper .st { color: var(--ink-subtle); }
+      #stepper .st.on { color: var(--ink); }
+      #stepper .ar { color: var(--ink-subtle); }
+      #stepper img { width: 28px; height: auto; margin-right: 4px; }
+
+      /* 1 · Gancho */
+      #s1-head { top: 300px; height: 360px; }
+      #bars1 { top: 720px; }
+      .bar-row { position: relative; height: 150px; margin-bottom: 30px; }
+      .bar-row .name { font-size: 30px; color: var(--ink-muted); }
+      .bar-row .fill { position: absolute; left: 0; top: 58px; height: 64px; border-radius: 4px; background: var(--ink-subtle); transform-origin: 0 50%; }
+      .bar-row .val { position: absolute; top: 52px; font-size: 56px; line-height: 1.3; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+      .bar-row.oil .fill { background: var(--up); }
+      .bar-row.oil .val { color: var(--up); }
+      #s1-note { top: 1080px; font-size: 30px; color: var(--ink); }
+      #s1-src { top: 1250px; font-size: 28px; color: var(--ink-subtle); }
+
+      /* 2 · Hoy */
+      #s2-num { top: 420px; }
+      #s2-num .v-hero { font-size: 230px; position: relative; }
+      #s2-num .v-sub { position: relative; margin-top: 28px; color: var(--ink); }
+      #s2-num .lbl { position: relative; }
+      #record { top: 900px; display: flex; align-items: center; gap: 18px; font-size: 40px; color: var(--ink); }
+      #record .tri { color: var(--up); font-size: 44px; line-height: 1; }
+      #barrels { position: absolute; left: var(--safe-x); top: 1050px; width: 888px; height: 230px; overflow: visible; }
+
+      /* 3 · 2027 y el caño en 3D */
+      #s3-top { top: 290px; height: 260px; }
+      #s3-top .v-hero { font-size: 210px; }
+      #s3-cnt { color: var(--ink); }
+      #s3-top .lbl { margin-top: 14px; }
+      #gl {
+        position: absolute; left: 0; top: 560px; width: 1080px; height: 820px; display: block;
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 70px, black 730px, transparent 820px);
+        mask-image: linear-gradient(to bottom, transparent 0, black 70px, black 730px, transparent 820px);
+      }
+      .glbl {
+        position: absolute; left: 0; top: 0; font-size: 30px; color: var(--ink); white-space: nowrap;
+        padding: 8px 14px; border-radius: 8px; background: var(--ground-000); border: 2px solid var(--line); opacity: 0;
+      }
+      .glbl.km { color: var(--ink-muted); }
+
+      /* 4 · 2030 */
+      #s4-top { top: 290px; height: 280px; }
+      #s4-top .v-hero, #s4-exp .v-hero { font-size: 180px; color: var(--ink); }
+      #s4-top .lbl, #s4-exp .lbl { margin-top: 16px; font-size: 28px; letter-spacing: 0.03em; white-space: nowrap; }
+      #s4-exp { top: 610px; }
+      .ship { position: absolute; left: var(--safe-x); top: 930px; width: 888px; height: 296px; overflow: visible; }
+      #ship-lbl { top: 1260px; font-size: 28px; letter-spacing: 0.03em; white-space: nowrap; color: var(--ink-muted); }
+
+      /* 5 · Dólares */
+      #s5-head { top: 290px; }
+      #proj { display: inline-block; margin-top: 30px; font-size: 28px; letter-spacing: 0.03em; white-space: nowrap; padding: 12px 18px; border-radius: 10px; border: 2px solid var(--ink-subtle); color: var(--ink); }
+      #bars5 { top: 700px; }
+      .drow { position: relative; height: 200px; margin-bottom: 50px; }
+      .drow .top { display: flex; justify-content: space-between; align-items: baseline; }
+      .drow .who { font-size: 30px; color: var(--ink-muted); }
+      .drow .amt { font-size: 60px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; }
+      .drow .fill { position: absolute; left: 0; top: 124px; height: 64px; border-radius: 4px; background: var(--ink-subtle); transform-origin: 0 50%; }
+      .drow.gob .fill { background: var(--ink); }
+      .drow .more { position: absolute; top: 124px; height: 64px; border: 3px dashed var(--ink-subtle); border-left: none; border-radius: 0 4px 4px 0; }
+
+      /* 6 · Riesgos */
+      #s6-head { top: 290px; }
+      #risks { top: 620px; display: flex; justify-content: space-between; }
+      .risk { width: 420px; height: 380px; border-radius: 18px; background: var(--surface-100); border: 2px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
+      .risk svg { width: 210px; height: 210px; overflow: visible; }
+      .risk .v-label { font-size: 30px; color: var(--ink); text-align: center; }
+      #ask { top: 1080px; }
+      #ask .lbl { margin-top: 16px; }
+
+      /* Subtítulos */
+      #caps { position: absolute; left: var(--safe-x); right: var(--safe-x); top: 1390px; height: 150px; }
+      .cap { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; opacity: 0; }
+      .cap span { color: var(--ink); font-size: 44px; line-height: 1.24; font-weight: 600; text-align: center; max-width: 888px; }
+
+      /* Placa de fuentes y aviso */
+      #placa { position: absolute; inset: 0; background: var(--ground-000); }
+      #placa .aviso { position: absolute; left: var(--safe-x); right: var(--safe-x); top: 700px; text-align: center; font-size: 52px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+      #fuentes { position: absolute; left: var(--safe-x); right: var(--safe-x); top: 900px; text-align: center; font-size: 28px; line-height: 1.55; color: var(--ink-subtle); }
+
+      /* Logo */
+      #outro { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 40px; align-items: center; justify-content: center; background: var(--ground-000); padding-bottom: 160px; }
+      #outro img { width: 560px; height: auto; }
+      #url { font-size: 32px; color: var(--ink-subtle); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="60.4" data-width="1080" data-height="1920">
+      <audio id="audio" class="clip" data-start="0" data-duration="60.4" data-track-index="9" data-volume="1" src="assets/audio/mezcla.mp3"></audio>
+
+      <!-- 1 · Gancho (cuadro 0 = miniatura: titular y barras reales ya en pantalla) -->
+      <div id="s1" class="scene clip" data-start="0" data-duration="8.45" data-track-index="2">
+        <div class="box tag v-label">Exportaciones · octubre 2026</div>
+        <div id="s1-head" class="box">
+          <div id="s1-a" class="swap v-title">El petróleo le ganó a la soja</div>
+          <div id="s1-b" class="swap v-title" style="opacity: 0">¿Qué le espera a Vaca Muerta?</div>
+        </div>
+        <div id="bars1" class="box">
+          <div class="bar-row oil" id="r-oil">
+            <div class="name v-label">Petróleo crudo</div>
+            <div class="fill" style="width: 560px"></div>
+            <div class="val num" style="left: 584px">US$ 1.169 M</div>
+          </div>
+          <div class="bar-row" id="r-soy">
+            <div class="name v-label">Harina y pellets de soja</div>
+            <div class="fill" style="width: 436px"></div>
+            <div class="val num" style="left: 460px">US$ 910 M</div>
+          </div>
+        </div>
+        <div id="s1-note" class="box v-label">El producto más exportado del mes</div>
+        <div id="s1-src" class="box v-label">Fuente: INDEC · ICA oct. 2026 (estimado)</div>
+      </div>
+
+      <!-- 2 · Hoy: 724.000 barriles por día -->
+      <div id="s2" class="scene clip" data-start="8.2" data-duration="5.55" data-track-index="3">
+        <div id="s2-num" class="box">
+          <div class="flash" id="s2-flash"></div>
+          <div id="s2-cnt" class="v-hero num">724.000</div>
+          <div class="v-sub">barriles por día</div>
+          <div class="lbl v-label">Neuquén · oct. 2026</div>
+        </div>
+        <div id="record" class="box v-label" data-in="12.3"><span class="tri">▲</span>Récord</div>
+        <svg id="barrels" viewBox="0 0 888 230" data-layout-allow-overflow></svg>
+      </div>
+
+      <!-- 3 · 2027: el caño nuevo, en 3D -->
+      <div id="s3" class="scene clip" data-start="13.7" data-duration="13.65" data-track-index="2">
+        <div id="s3-top" class="box">
+          <div id="s3-a" class="swap">
+            <div class="v-hero num">2027</div>
+            <div class="lbl v-label">Oleoducto VMOS · 437 km</div>
+          </div>
+          <div id="s3-b" class="swap" style="opacity: 0">
+            <div id="s3-cnt" class="v-hero num">180.000</div>
+            <div class="lbl v-label" style="position: relative; height: 40px">
+              <span id="s3-l1" class="swap">Barriles por día · al arrancar</span>
+              <span id="s3-l2" class="swap" style="opacity: 0">Barriles por día · capacidad</span>
+            </div>
+          </div>
+        </div>
+        <canvas id="gl" width="1080" height="820"></canvas>
+        <div id="lb-vm" class="glbl v-label">Vaca Muerta · Neuquén</div>
+        <div id="lb-km" class="glbl v-label km">437 km</div>
+        <div id="lb-pc" class="glbl v-label">Punta Colorada · Río Negro</div>
+      </div>
+
+      <!-- 4 · 2030: la meta del millón y el barco -->
+      <div id="s4" class="scene clip" data-start="27.2" data-duration="11.9" data-track-index="3">
+        <div id="s4-top" class="box">
+          <div class="flash" id="s4-flash"></div>
+          <div id="s4-a" class="swap">
+            <div class="v-hero num">2030</div>
+            <div class="lbl v-label">Lo que viene después</div>
+          </div>
+          <div id="s4-b" class="swap" style="opacity: 0">
+            <div id="s4-prod" class="v-hero num">0</div>
+            <div class="lbl v-label">Barriles por día · producción · meta del país</div>
+          </div>
+        </div>
+        <div id="s4-exp" class="box">
+          <div id="s4-expn" class="v-hero num">0</div>
+          <div class="lbl v-label">Para exportar</div>
+        </div>
+        <svg class="ship" viewBox="0 0 600 200" data-layout-allow-overflow>
+          <line x1="-40" y1="178" x2="640" y2="178" stroke="var(--line)" stroke-width="3" />
+          <rect x="492" y="70" width="58" height="50" rx="3" fill="var(--surface-200)" stroke="var(--ink-subtle)" stroke-width="3" />
+          <rect x="512" y="48" width="18" height="22" fill="var(--surface-200)" stroke="var(--ink-subtle)" stroke-width="3" />
+          <path d="M84 120 A44 44 0 0 1 172 120 Z" fill="var(--ground-000)" stroke="var(--ink-subtle)" stroke-width="4" />
+          <path d="M188 120 A44 44 0 0 1 276 120 Z" fill="var(--ground-000)" stroke="var(--ink-subtle)" stroke-width="4" />
+          <path d="M292 120 A44 44 0 0 1 380 120 Z" fill="var(--ground-000)" stroke="var(--ink-subtle)" stroke-width="4" />
+          <path d="M396 120 A44 44 0 0 1 484 120 Z" fill="var(--ground-000)" stroke="var(--ink-subtle)" stroke-width="4" />
+          <path d="M20 120 L580 120 L548 176 L56 176 Z" fill="var(--surface-200)" stroke="var(--ink-subtle)" stroke-width="3" stroke-linejoin="round" />
+        </svg>
+        <div id="ship-lbl" class="box v-label">Argentina LNG · YPF y socios · si se cumple el plan</div>
+      </div>
+
+      <!-- 5 · ¿Cuántos dólares? -->
+      <div id="s5" class="scene clip" data-start="39.1" data-duration="9.35" data-track-index="2">
+        <div id="s5-head" class="box">
+          <div class="v-title">¿Cuántos dólares?</div>
+          <div id="proj" class="v-label" data-in="40.2">Exportaciones de energía en 2030 · proyecciones<br />No son promesas</div>
+        </div>
+        <div id="bars5" class="box">
+          <div class="drow" id="d-ceph">
+            <div class="top"><span class="who v-label">Cámara de petroleras (CEPH)</span><span class="amt num" id="a-ceph">US$ 30.000 M</span></div>
+            <div class="fill" style="width: 480px"></div>
+          </div>
+          <div class="drow gob" id="d-gob">
+            <div class="top"><span class="who v-label">Gobierno · con petróleo caro</span><span class="amt num" id="a-gob">+US$ 50.000 M</span></div>
+            <div class="fill" style="width: 800px"></div>
+            <div class="more" style="left: 800px; width: 88px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6 · ¿Qué puede frenarlo? -->
+      <div id="s6" class="scene clip" data-start="48.4" data-duration="6.9" data-track-index="3">
+        <div id="s6-head" class="box v-title">¿Qué puede frenarlo?</div>
+        <div id="risks" class="box">
+          <div class="risk" id="rk1">
+            <svg viewBox="0 0 210 210">
+              <rect x="22" y="40" width="96" height="140" rx="20" fill="var(--surface-200)" stroke="var(--ink-muted)" stroke-width="5" />
+              <line x1="22" y1="84" x2="118" y2="84" stroke="var(--ink-muted)" stroke-width="5" />
+              <line x1="22" y1="136" x2="118" y2="136" stroke="var(--ink-muted)" stroke-width="5" />
+              <polyline points="132,70 152,110 168,88 192,150" fill="none" stroke="var(--ink)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" />
+              <polyline points="178,148 192,150 194,136" fill="none" stroke="var(--ink)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" />
+            </svg>
+            <span class="v-label">Precio del<br />petróleo</span>
+          </div>
+          <div class="risk" id="rk2">
+            <svg viewBox="0 0 210 210">
+              <g fill="var(--surface-200)" stroke="var(--ink-muted)" stroke-width="5">
+                <path d="M45 170 v-24 a60 16 0 0 1 120 0 v24 a60 16 0 0 1 -120 0 z" />
+                <ellipse cx="105" cy="146" rx="60" ry="16" />
+                <path d="M45 132 v-24 a60 16 0 0 1 120 0 v24 a60 16 0 0 1 -120 0 z" />
+                <ellipse cx="105" cy="108" rx="60" ry="16" />
+              </g>
+              <g fill="none" stroke="var(--ink-subtle)" stroke-width="4" stroke-dasharray="10 9">
+                <path d="M45 94 v-24 a60 16 0 0 1 120 0 v24 a60 16 0 0 1 -120 0 z" />
+                <ellipse cx="105" cy="70" rx="60" ry="16" />
+              </g>
+            </svg>
+            <span class="v-label">Que lleguen las<br />inversiones</span>
+          </div>
+        </div>
+        <div id="ask" class="box">
+          <div class="v-title">¿Llega?</div>
+          <div class="lbl v-label">Meta del país para 2030</div>
+        </div>
+      </div>
+
+      <!-- Escalera HOY → 2027 → 2030, por encima de las escenas 2 a 4 -->
+      <div id="stepper" class="box clip v-label" data-start="8.2" data-duration="30.9" data-track-index="4">
+        <img src="assets/isotipo-triangulo.svg" alt="" />
+        <span class="st" id="st0">Hoy</span><span class="ar">→</span>
+        <span class="st" id="st1">2027</span><span class="ar">→</span>
+        <span class="st" id="st2">2030</span>
+      </div>
+
+      <!-- Subtítulos -->
+      <div id="caps" class="clip" data-start="0" data-duration="55.25" data-track-index="5"></div>
+
+      <!-- Fuentes y aviso -->
+      <div id="placa" class="clip" data-start="55.25" data-duration="2.85" data-track-index="6">
+        <span class="aviso">No es recomendación de inversión.</span>
+        <div id="fuentes" class="v-label">Fuentes: INDEC, Neuquén, VMOS, CEPH, Gobierno, YPF · 03/12/2026</div>
+      </div>
+
+      <!-- Logo -->
+      <div id="outro" class="clip" data-start="58.1" data-duration="2.3" data-track-index="7">
+        <img src="assets/logo-principal-sobre-oscuro.svg" alt="Infopeso" />
+        <span id="url" class="v-label">infopeso.com.ar</span>
+      </div>
+    </div>
+
+    <script>
+      const fmt = (v) => new Intl.NumberFormat("es-AR").format(Math.round(v));
+      const tl = gsap.timeline({ paused: true });
+
+      // ─── Fundidos entre escenas ─────────────────────────────────────────────────────────────
+      ["#s2", "#s3", "#s4", "#s5", "#s6", "#placa", "#outro", "#stepper"].forEach((id) => {
+        const t = Number(document.querySelector(id).dataset.start);
+        tl.fromTo(id, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power1.out" }, t);
+      });
+      [["#s1", 8.2], ["#s2", 13.5], ["#s3", 27.1], ["#s4", 38.85], ["#s5", 48.2], ["#s6", 55.05], ["#stepper", 38.85]].forEach(([id, t]) => {
+        tl.to(id + " > *", { opacity: 0, duration: 0.2, ease: "power1.in" }, t);
+      });
+
+      // ─── Subtítulos (tramos de locucion.json; el 11 partido en tres por largo) ───────────────
+      const CAPS = [
+        [0, 2.92, "En octubre, el petróleo le ganó a la soja."],
+        [3.12, 5.88, "Fue el producto que más exportó la Argentina."],
+        [6.08, 8.24, "¿Y qué le espera a Vaca Muerta?"],
+        [8.28, 13.44, "Hoy, Neuquén saca 724.000 barriles por día. Un récord."],
+        [13.84, 16.08, "Primero, 2027."],
+        [16.12, 21.6, "Se abre un caño nuevo de 437 km hasta la costa de Río Negro."],
+        [21.72, 27.2, "Arranca con 180.000 barriles por día y apunta a 550.000."],
+        [27.28, 29.2, "Después, 2030."],
+        [29.24, 35.2, "La meta del país: producir 1.500.000 barriles por día y exportar 1.000.000."],
+        [35.24, 38.88, "Y la planta de YPF y sus socios para exportar gas en barco."],
+        [39.2, 41.3, "¿Cuántos dólares de exportación?"],
+        [41.3, 44.5, "Las petroleras calculan US$ 30.000 M por año."],
+        [44.5, 48.28, "El Gobierno, con el petróleo caro, más de US$ 50.000 M."],
+        [48.48, 52.88, "¿Qué puede frenarlo? El precio del petróleo y que lleguen las inversiones."],
+        [53.28, 55.12, "¿Vos qué creés: llega?"],
+      ];
+      const caps = document.getElementById("caps");
+      CAPS.forEach(([a, b, text]) => {
+        const el = document.createElement("div");
+        el.className = "cap";
+        el.innerHTML = "<span></span>";
+        el.firstChild.textContent = text;
+        caps.appendChild(el);
+        tl.set(el, { opacity: 1 }, a).set(el, { opacity: 0 }, b);
+      });
+
+      // ─── Escalera ───────────────────────────────────────────────────────────────────────────
+      tl.set("#st0", { className: "st on" }, 8.2)
+        .set("#st0", { className: "st" }, 13.84)
+        .set("#st1", { className: "st on" }, 13.84)
+        .set("#st1", { className: "st" }, 27.28)
+        .set("#st2", { className: "st on" }, 27.28);
+
+      // ─── 1 · Gancho ─────────────────────────────────────────────────────────────────────────
+      tl.fromTo("#s1-note", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 3.2)
+        .to("#s1-a", { opacity: 0, y: -24, duration: 0.3, ease: "power2.in" }, 5.85)
+        .fromTo("#s1-b", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 6.1)
+        .to(["#bars1", "#s1-note", "#s1-src"], { opacity: 0.35, duration: 0.5, ease: "power1.out" }, 6.1);
+
+      // ─── 2 · 724.000 ────────────────────────────────────────────────────────────────────────
+      const s2c = document.getElementById("s2-cnt");
+      const c2 = { v: 0 };
+      tl.fromTo("#s2-num", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 8.35)
+        .fromTo(c2, { v: 0 }, { v: 724000, duration: 1.9, ease: "power2.out", onUpdate: () => (s2c.textContent = fmt(c2.v)) }, 8.8)
+        .fromTo("#s2-flash", { opacity: 0 }, { opacity: 1, duration: 0.15, ease: "power1.out" }, 10.7)
+        .to("#s2-flash", { opacity: 0, duration: 0.45, ease: "power1.out" }, 10.85);
+      // Hilera de barriles (decorativa, entra de izquierda a derecha)
+      const brl = document.getElementById("barrels");
+      for (let k = 0; k < 8; k++) {
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.setAttribute("transform", `translate(${k * 111} 30)`);
+        g.innerHTML =
+          '<rect x="6" y="20" width="84" height="150" rx="16" fill="var(--surface-200)" stroke="var(--ink-subtle)" stroke-width="4"/>' +
+          '<line x1="6" y1="68" x2="90" y2="68" stroke="var(--ink-subtle)" stroke-width="4"/>' +
+          '<line x1="6" y1="122" x2="90" y2="122" stroke="var(--ink-subtle)" stroke-width="4"/>';
+        brl.appendChild(g);
+        tl.fromTo(g, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.out" }, 8.9 + k * 0.2);
+      }
+
+      // ─── 3 · 2027 + caño 3D + 180.000 → 550.000 ─────────────────────────────────────────────
+      const s3c = document.getElementById("s3-cnt");
+      const c3 = { v: 180000 };
+      tl.fromTo("#s3-a", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 13.9)
+        .to("#s3-a", { opacity: 0, y: -24, duration: 0.3, ease: "power2.in" }, 21.55)
+        .fromTo("#s3-b", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 21.85)
+        .fromTo(c3, { v: 180000 }, { v: 550000, immediateRender: false, duration: 1.8, ease: "power2.out", onUpdate: () => (s3c.textContent = fmt(c3.v)) }, 24.6)
+        .to("#s3-l1", { opacity: 0, duration: 0.25 }, 24.6)
+        .fromTo("#s3-l2", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power1.out" }, 24.8)
+        .fromTo("#gl", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power1.out" }, 13.9);
+
+      // ─── 4 · 2030: dos metas del país (en tinta: son metas, no subas) + barco ────────────────
+      const s4p = document.getElementById("s4-prod"), s4e = document.getElementById("s4-expn");
+      const c4 = { v: 0 }, c5 = { v: 0 };
+      tl.fromTo("#s4-a", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 27.35)
+        .to("#s4-a", { opacity: 0, y: -24, duration: 0.25, ease: "power2.in" }, 29.1)
+        .fromTo("#s4-b", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 29.3)
+        .fromTo(c4, { v: 0 }, { v: 1500000, immediateRender: false, duration: 2.7, ease: "power2.out", onUpdate: () => (s4p.textContent = fmt(c4.v)) }, 29.3)
+        .fromTo("#s4-flash", { opacity: 0 }, { opacity: 1, duration: 0.15, ease: "power1.out" }, 32.0)
+        .to("#s4-flash", { opacity: 0, duration: 0.45, ease: "power1.out" }, 32.15)
+        .fromTo("#s4-exp", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 33.4)
+        .fromTo(c5, { v: 0 }, { v: 1000000, immediateRender: false, duration: 1.5, ease: "power2.out", onUpdate: () => (s4e.textContent = fmt(c5.v)) }, 33.4)
+        .fromTo("#s4 .ship", { x: -180, opacity: 0 }, { x: 0, opacity: 1, duration: 1.2, ease: "power3.out" }, 35.3)
+        .to("#s4 .ship", { x: 90, duration: 2.35, ease: "none" }, 36.5)
+        .fromTo("#ship-lbl", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 35.4);
+
+      // ─── 5 · Rango de dólares (misma escala: 50.000 = 800 px) ───────────────────────────────
+      const aC = "#a-ceph", aG = "#a-gob";
+      tl.fromTo("#s5-head .v-title", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 39.25);
+      [["#d-ceph", aC, 42.4], ["#d-gob", aG, 44.6]].forEach(([id, amt, t]) => {
+        tl.fromTo(id, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power1.out" }, t)
+          .fromTo(id + " .fill", { scaleX: 0 }, { scaleX: 1, duration: 0.8, ease: "power3.out" }, t)
+          .fromTo(amt, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, t + 0.2);
+      });
+      tl.fromTo("#d-gob .more", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power1.out" }, 46.6);
+
+      // ─── 6 · Riesgos y pregunta ─────────────────────────────────────────────────────────────
+      tl.fromTo("#s6-head", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 48.55)
+        .fromTo("#rk1", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 49.8)
+        .fromTo("#rk2", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 51.2)
+        .to(["#risks", "#s6-head"], { opacity: 0.4, duration: 0.5, ease: "power1.out" }, 53.25)
+        .fromTo("#ask", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 53.3);
+
+      // ─── Entradas genéricas: data-in en segundos del video ──────────────────────────────────
+      document.querySelectorAll("[data-in]").forEach((el) => {
+        tl.fromTo(el, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, Number(el.dataset.in));
+      });
+
+      // ─── Cierre ─────────────────────────────────────────────────────────────────────────────
+      tl.fromTo("#fuentes", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.out" }, 55.25)
+        .fromTo("#outro img", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.55, ease: "expo.out" }, 58.15)
+        .fromTo("#url", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power1.out" }, 58.25);
+
+      // ═══ Oleoducto 3D (three.js) ═══════════════════════════════════════════════════════════
+      // Todo el estado se calcula con draw3D(t): mismo t → mismo cuadro, sin requestAnimationFrame.
+      // Preparación (una sola vez, antes de registrar la timeline): escena, medidas y colores.
+      let draw3D = () => {};
+      setup3D: {
+        const canvas = document.getElementById("gl");
+        let renderer;
+        try {
+          renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
+        } catch (e) {
+          console.error("WebGL no disponible", e);
+          break setup3D;
+        }
+        const W = 1080, H = 820, TOP = 560;
+        renderer.setPixelRatio(1);
+        renderer.setSize(W, H, false);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        const css = getComputedStyle(document.documentElement);
+        const tok = (n) => new THREE.Color(css.getPropertyValue(n).trim());
+        const C = { ground: tok("--ground-000"), s1: tok("--surface-100"), s2: tok("--surface-200"), line: tok("--line"), ink: tok("--ink"), muted: tok("--ink-muted"), subtle: tok("--ink-subtle"), signal: tok("--signal") };
+
+        const scene = new THREE.Scene();
+        scene.background = C.ground;
+        scene.fog = new THREE.Fog(C.ground, 30, 66);
+        const camera = new THREE.PerspectiveCamera(40, W / H, 0.5, 200);
+
+        scene.add(new THREE.HemisphereLight(C.ink, C.ground, 0.9));
+        const sun = new THREE.DirectionalLight(C.ink, 2.6);
+        sun.position.set(-14, 22, 10);
+        sun.target.position.set(0, 0, -6);
+        sun.castShadow = true;
+        sun.shadow.mapSize.set(2048, 2048);
+        Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 80 });
+        sun.shadow.bias = -0.0006;
+        sun.shadow.radius = 3;
+        scene.add(sun, sun.target);
+        const rim = new THREE.DirectionalLight(C.muted, 0.8);
+        rim.position.set(16, 8, -20);
+        scene.add(rim);
+
+        // Recorrido estilizado Vaca Muerta → Punta Colorada (no es un mapa a escala)
+        const PH = 1.7, PR = 0.85;
+        const route = [[-4.6, 13], [-2.6, 8], [0.4, 3], [1.6, -3], [-0.4, -9], [1.4, -15], [4.2, -21], [4.0, -26]];
+        const curve = new THREE.CatmullRomCurve3(route.map(([x, z]) => new THREE.Vector3(x, PH, z)), false, "centripetal");
+        const coastZ = (x) => -28.2 + 1.3 * Math.sin(x * 0.37) + 0.6 * Math.sin(x * 1.1 + 1);
+
+        // Terreno low-poly, aplanado a lo largo del caño, que termina en la costa
+        const samples = curve.getSpacedPoints(220);
+        const tg = new THREE.PlaneGeometry(110, 110, 88, 88);
+        tg.rotateX(-Math.PI / 2);
+        const pos = tg.attributes.position;
+        const sstep = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i), z = pos.getZ(i);
+          let d = 1e9;
+          for (const p of samples) d = Math.min(d, (p.x - x) ** 2 + (p.z - z) ** 2);
+          d = Math.sqrt(d);
+          const hills = 1.1 * (Math.sin(x * 0.31) * Math.cos(z * 0.23) + 0.55 * Math.sin(x * 0.77 + z * 0.41) + 0.3 * Math.cos(z * 0.9 - x * 0.2)) + 0.6;
+          let y = Math.max(0, hills) * sstep(2.4, 7, d);
+          const cz = coastZ(x);
+          y = y * sstep(cz - 1, cz + 3, z) - 1.2 * (1 - sstep(cz - 0.6, cz + 0.4, z));
+          pos.setY(i, y);
+        }
+        const terrainGeo = tg.toNonIndexed();
+        terrainGeo.computeVertexNormals();
+        const terrain = new THREE.Mesh(terrainGeo, new THREE.MeshStandardMaterial({ color: C.s2, roughness: 1, metalness: 0, flatShading: true }));
+        terrain.receiveShadow = true;
+        scene.add(terrain);
+        const wire = new THREE.LineSegments(new THREE.WireframeGeometry(terrainGeo), new THREE.LineBasicMaterial({ color: C.line, transparent: true, opacity: 0.55 }));
+        wire.position.y = 0.01;
+        scene.add(wire);
+        // Mar: plano oscuro con líneas de costa
+        const sea = new THREE.Mesh(new THREE.PlaneGeometry(110, 60), new THREE.MeshStandardMaterial({ color: C.ground, roughness: 0.5, metalness: 0 }));
+        sea.rotation.x = -Math.PI / 2;
+        sea.position.set(0, -0.25, -56);
+        scene.add(sea);
+        const coastPts = [];
+        for (let x = -55; x <= 55; x += 0.5) coastPts.push(new THREE.Vector3(x, -0.18, coastZ(x) - 0.2));
+        scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(coastPts), new THREE.LineBasicMaterial({ color: C.subtle })));
+        for (let k = 1; k <= 3; k++) {
+          const pts = [];
+          for (let x = -55; x <= 55; x += 0.5) pts.push(new THREE.Vector3(x, -0.2, coastZ(x) - 0.2 - k * 1.6));
+          scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: C.line })));
+        }
+
+        // Soportes (ya están: el caño se apoya sobre ellos a medida que avanza)
+        const supMat = new THREE.MeshStandardMaterial({ color: C.subtle, roughness: 0.7, metalness: 0.1 });
+        const NS = 30;
+        for (let k = 0; k <= NS; k++) {
+          const u = 0.015 + (k / NS) * 0.97;
+          const p = curve.getPointAt(u), tn = curve.getTangentAt(u);
+          const g = new THREE.Group();
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, PH - PR + 0.1, 0.22), supMat);
+          post.position.y = (PH - PR + 0.1) / 2;
+          const beam = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.16, 0.3), supMat);
+          beam.position.y = PH - PR + 0.05;
+          [post, beam].forEach((m) => { m.castShadow = true; m.receiveShadow = true; g.add(m); });
+          g.position.set(p.x, 0, p.z);
+          g.rotation.y = Math.atan2(tn.x, tn.z);
+          scene.add(g);
+        }
+
+        // El caño: TubeGeometry que crece con drawRange; el flujo es un shader sobre la superficie
+        const TUB = 700, RAD = 56;
+        const tube = new THREE.TubeGeometry(curve, TUB, PR, RAD, false);
+        const uvA = tube.attributes.uv;
+        const aU = new Float32Array(uvA.count);
+        for (let i = 0; i < uvA.count; i++) aU[i] = uvA.getX(i);
+        tube.setAttribute("aU", new THREE.BufferAttribute(aU, 1));
+        const U = { uPhase: { value: 0 }, uFlow: { value: 0 }, uFlowColor: { value: C.signal.clone() } };
+        const pipeMat = new THREE.MeshStandardMaterial({ color: C.muted, roughness: 0.3, metalness: 0.35 });
+        pipeMat.onBeforeCompile = (sh) => {
+          Object.assign(sh.uniforms, U);
+          sh.vertexShader = "attribute float aU;\nvarying float vU;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n  vU = aU;");
+          sh.fragmentShader =
+            "uniform float uPhase;\nuniform float uFlow;\nuniform vec3 uFlowColor;\nvarying float vU;\n" +
+            sh.fragmentShader.replace(
+              "#include <emissivemap_fragment>",
+              `#include <emissivemap_fragment>
+              float fr = fract(vU * 15.0 - uPhase);
+              float ring = smoothstep(0.62, 0.93, fr) * (1.0 - smoothstep(0.93, 1.0, fr));
+              diffuseColor.rgb = mix(diffuseColor.rgb, uFlowColor, 0.55 * ring * uFlow);
+              totalEmissiveRadiance += uFlowColor * ring * uFlow * 1.6;`
+            );
+        };
+        const pipe = new THREE.Mesh(tube, pipeMat);
+        pipe.castShadow = true;
+        pipe.receiveShadow = true;
+        scene.add(pipe);
+
+        // Bridas cada tanto (dan lectura de cilindro) y tapas en las puntas
+        const flMat = new THREE.MeshStandardMaterial({ color: C.ink, roughness: 0.35, metalness: 0.3 });
+        const flanges = [];
+        for (let k = 1; k < 18; k++) {
+          const u = k / 18;
+          const m = new THREE.Mesh(new THREE.TorusGeometry(PR * 1.04, 0.09, 12, 56), flMat);
+          const p = curve.getPointAt(u);
+          m.position.copy(p);
+          m.lookAt(p.clone().add(curve.getTangentAt(u)));
+          m.castShadow = true;
+          m.userData.u = u;
+          scene.add(m);
+          flanges.push(m);
+        }
+        const capMat = new THREE.MeshStandardMaterial({ color: C.s1, roughness: 0.6, metalness: 0.2, side: THREE.DoubleSide });
+        const mkCap = () => {
+          const g = new THREE.Group();
+          g.add(new THREE.Mesh(new THREE.CircleGeometry(PR * 0.98, 56), capMat));
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(PR * 1.04, 0.1, 12, 56), flMat);
+          g.add(ring);
+          scene.add(g);
+          return g;
+        };
+        const capStart = mkCap(), capTip = mkCap();
+        const placeCap = (g, u, dir) => {
+          const p = curve.getPointAt(u);
+          g.position.copy(p);
+          g.lookAt(p.clone().add(curve.getTangentAt(u).multiplyScalar(dir)));
+        };
+        placeCap(capStart, 0, -1);
+
+        // Cabecera en Vaca Muerta y terminal con tanques en Punta Colorada
+        const padMat = new THREE.MeshStandardMaterial({ color: C.s1, roughness: 0.9, metalness: 0 });
+        const p0 = curve.getPointAt(0), p1 = curve.getPointAt(1);
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.3, 3.4), padMat);
+        pad.position.set(p0.x - 0.6, 0.15, p0.z + 1.4);
+        pad.receiveShadow = true;
+        scene.add(pad);
+        const tankMat = new THREE.MeshStandardMaterial({ color: C.subtle, roughness: 0.4, metalness: 0.3 });
+        [[p1.x + 2.6, p1.z + 0.6, 1.25], [p1.x + 5.6, p1.z + 1.4, 1.25], [p1.x + 3.9, p1.z + 3.6, 1.0]].forEach(([x, z, r]) => {
+          const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1.5, 48), tankMat);
+          t.position.set(x, 0.75, z);
+          t.castShadow = true;
+          t.receiveShadow = true;
+          scene.add(t);
+        });
+
+        // Etiquetas HTML ancladas a puntos 3D
+        const LB = [
+          { el: document.getElementById("lb-vm"), p: p0.clone().add(new THREE.Vector3(0, 2.4, 0)), a: 14.4 },
+          { el: document.getElementById("lb-km"), p: curve.getPointAt(0.5).add(new THREE.Vector3(0, 2.2, 0)), a: 18.4 },
+          { el: document.getElementById("lb-pc"), p: p1.clone().add(new THREE.Vector3(1.5, 3.2, 0)), a: 20.3 },
+        ];
+        LB.forEach((l) => { l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; });
+
+        // Tiempos (segundos del video)
+        const lerp = (a, b, k) => a + (b - a) * k;
+        const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2); // power3.inOut
+        const out3 = (k) => 1 - Math.pow(1 - k, 3);
+        const prog = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+        const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+        // Velocidad del flujo (anillos por segundo): sube cuando el contador va de 180.000 a 550.000
+        const rate = (t) => (t < 21.72 ? 0 : lerp(0.75, 1.9, ease(prog(t, 24.6, 26.4))));
+        const phaseAt = (t) => {
+          let ph = 0;
+          const dt = 1 / 600;
+          for (let s = 21.72; s < t; s += dt) ph += rate(s) * Math.min(dt, t - s);
+          return ph;
+        };
+
+        // Cámara: arranca baja junto a la cabecera, acompaña la punta del caño, sube y orbita lento
+        const camA0 = V(-11.5, 3.6, 21.5), tgtA0 = V(-3.8, 1.6, 10.5);
+        const camA1 = V(-10.4, 3.9, 19.6), tgtA1 = V(-3.0, 1.6, 9.0);
+        const camB1 = V(-12.5, 18.5, 22.5), tgtB1 = V(0.8, 0, -3.2);
+        const camAt = (t, grow) => {
+          if (t < 16.12) {
+            const k = out3(prog(t, 13.84, 16.12));
+            return [camA0.clone().lerp(camA1, k), tgtA0.clone().lerp(tgtA1, k)];
+          }
+          if (t < 21.3) {
+            const k = ease(prog(t, 16.12, 21.3));
+            // el objetivo persigue la punta al principio y se asienta en el centro del recorrido
+            const tip = curve.getPointAt(Math.max(0.05, grow));
+            const follow = tgtA1.clone().lerp(tip, Math.min(1, k * 2.2));
+            const tgt = follow.lerp(tgtB1, sstep(0.35, 1, k));
+            return [camA1.clone().lerp(camB1, k), tgt];
+          }
+          // órbita lenta alrededor del centro del recorrido
+          const k = prog(t, 21.3, 27.35);
+          const ang = -0.30 * (k * k * (3 - 2 * k) * 0.35 + k * 0.65);
+          const off = camB1.clone().sub(tgtB1);
+          off.applyAxisAngle(V(0, 1, 0), ang);
+          off.multiplyScalar(1 - 0.07 * k);
+          return [tgtB1.clone().add(off), tgtB1.clone()];
+        };
+
+        const tmp = new THREE.Vector3();
+        draw3D = function (t) {
+          // Crecimiento del caño: un tramo corto con «Primero, 2027», el resto con «Se abre un caño nuevo…»
+          const grow = t < 16.12 ? 0.04 * out3(prog(t, 14.2, 15.2)) : lerp(0.04, 1, ease(prog(t, 16.12, 21.0)));
+          const segs = Math.max(1, Math.round(grow * TUB));
+          tube.setDrawRange(0, segs * RAD * 6);
+          const g = segs / TUB;
+          capTip.visible = grow > 0.002;
+          placeCap(capTip, Math.min(1, g), 1);
+          capStart.visible = grow > 0.002;
+          flanges.forEach((m) => (m.visible = m.userData.u < g - 0.004));
+
+          U.uFlow.value = out3(prog(t, 21.72, 22.35));
+          U.uPhase.value = phaseAt(t);
+
+          const [cp, ct] = camAt(t, g);
+          camera.position.copy(cp);
+          camera.lookAt(ct);
+          camera.updateMatrixWorld();
+          renderer.render(scene, camera);
+
+          LB.forEach((l) => {
+            tmp.copy(l.p).project(camera);
+            let x = ((tmp.x + 1) / 2) * W - l.w / 2;
+            let y = ((1 - tmp.y) / 2) * H + TOP - l.h;
+            x = Math.min(1080 - 96 - l.w, Math.max(96, x));
+            y = Math.min(1380 - l.h, Math.max(TOP + 20, y));
+            l.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+            const shown = l.a === 20.3 ? prog(t, l.a, l.a + 0.4) * (g > 0.97 ? 1 : 0) : prog(t, l.a, l.a + 0.4);
+            l.el.style.opacity = shown.toFixed(3);
+          });
+        };
+      }
+      const p3 = { t: 13.7 };
+      tl.fromTo(p3, { t: 13.7 }, { t: 27.35, immediateRender: false, duration: 13.65, ease: "none", onUpdate: () => draw3D(p3.t) }, 13.7);
+      draw3D(13.7);
+
+      tl.set({}, {}, 60.4); // fija la duración total
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1280, height=720" />
+    <!-- Miniatura de YouTube del video largo «¿De dónde saca la plata Nvidia?» · 1280×720 · un solo cuadro.
+         Se exporta con: npx --yes hyperframes@0.9.19 snapshot --at 0.5 --no-end -o ../renders/miniatura-snap
+         Chip 3D del video (three.js r159 local, MIT). Cifra: ganancia neta US$ 65.287 M ÷ 91 días (comunicado de Nvidia, 17/11/2026). -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Geist+Mono:wght@500&display=block" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/pulso-video.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="assets/vendor/three.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1280px; height: 720px; overflow: hidden; background: var(--ground-000); }
+      #root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--ground-000); font-family: var(--font-display); color: var(--ink); }
+      #gl { position: absolute; inset: 0; width: 1280px; height: 720px; z-index: 1; }
+      #txt { position: absolute; left: 64px; top: 92px; width: 700px; z-index: 2; }
+      .k { font-family: var(--font-mono); font-size: 30px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
+      .big { font-size: 170px; line-height: 0.9; font-weight: 800; letter-spacing: -0.055em; white-space: nowrap; margin-top: 10px; }
+      .cur { font-size: 0.42em; letter-spacing: -0.02em; vertical-align: 0.13em; }
+      .day { display: inline-flex; align-items: center; gap: 14px; margin-top: 14px; font-family: var(--font-mono); font-size: 46px; font-weight: 500; letter-spacing: 0.04em; color: var(--on-signal); background: var(--signal); padding: 6px 18px 6px 14px; border-radius: 10px; }
+      .q { margin-top: 34px; font-size: 64px; line-height: 1.0; font-weight: 800; letter-spacing: -0.04em; }
+      #logo { position: absolute; left: 64px; bottom: 44px; height: 40px; z-index: 2; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="1" data-width="1280" data-height="720">
+      <canvas id="gl" class="clip" data-start="0" data-duration="1" data-track-index="1" width="1280" height="720"></canvas>
+      <div id="txt" class="clip" data-start="0" data-duration="1" data-track-index="2">
+        <div class="k">Ganancia de Nvidia</div>
+        <div class="big"><span class="cur">US$</span> 700 M</div>
+        <div class="day">▲ POR DÍA</div>
+        <div class="q">¿De dónde saca la plata Nvidia?</div>
+      </div>
+      <img id="logo" class="clip" data-start="0" data-duration="1" data-track-index="3" src="assets/logo-mono-crema.svg" alt="Infopeso" />
+    </div>
+    <script>
+      const W = 1280, H = 720;
+      const css = getComputedStyle(document.documentElement);
+      const tok = (n) => new THREE.Color(css.getPropertyValue(n).trim());
+      const C = { ground: tok("--ground-000"), s1: tok("--surface-100"), s2: tok("--surface-200"), line: tok("--line"), ink: tok("--ink"), muted: tok("--ink-muted"), subtle: tok("--ink-subtle"), signal: tok("--signal") };
+      let seed = 20261204;
+      const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+      const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0.1, flatShading: true, ...o });
+      const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+      const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("gl"), antialias: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(1);
+      renderer.setSize(W, H, false);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      const scene = new THREE.Scene();
+      scene.background = C.ground;
+      scene.fog = new THREE.Fog(C.ground, 18, 46);
+      scene.add(new THREE.HemisphereLight(C.ink, C.ground, 0.85));
+      const key = new THREE.DirectionalLight(C.ink, 2.6);
+      key.position.set(-8, 14, 9);
+      key.castShadow = true;
+      key.shadow.mapSize.set(2048, 2048);
+      Object.assign(key.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 60 });
+      key.shadow.bias = -0.0006;
+      scene.add(key);
+      const rim = new THREE.DirectionalLight(C.muted, 0.9);
+      rim.position.set(10, 6, -12);
+      scene.add(rim);
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: C.s1, roughness: 1 }));
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+      // Pistas del circuito con pulsos naranjas (cuadro fijo)
+      const traceBase = C.line.clone().lerp(C.subtle, 0.25);
+      for (let side = 0; side < 4; side++) {
+        const a = (side * Math.PI) / 2, ca = Math.cos(a), sa = Math.sin(a);
+        for (let k = 0; k < 9; k++) {
+          const o = -2.4 + k * 0.6, len = 1.2 + rnd() * (side === 2 ? 1.5 : 5), d0 = 2.9;
+          const hot = side !== 2 && rnd() < 0.18;
+          const m = box(len, 0.02, 0.1, new THREE.MeshBasicMaterial({ color: hot ? C.signal : traceBase }));
+          const cx = d0 + len / 2;
+          m.position.set(cx * ca - o * sa, 0.012, cx * sa + o * ca);
+          m.rotation.y = -a;
+          scene.add(m);
+        }
+      }
+      // Chip (mismo modelo del video)
+      const chip = new THREE.Group();
+      chip.add(box(5, 0.26, 5, std(C.s2, { roughness: 0.8 })));
+      const lid = box(3.5, 0.32, 3.5, std(C.muted, { metalness: 0.65, roughness: 0.32, flatShading: false }));
+      lid.position.y = 0.29;
+      chip.add(lid);
+      const die = box(2.1, 0.05, 2.1, std(C.signal, { roughness: 0.45, emissive: C.signal, emissiveIntensity: 0.15 }));
+      die.position.y = 0.47;
+      chip.add(die);
+      const gl = [];
+      for (let k = 1; k < 6; k++) {
+        const c = -1.05 + k * 0.35;
+        gl.push(c, 0.5, -1.05, c, 0.5, 1.05, -1.05, 0.5, c, 1.05, 0.5, c);
+      }
+      const gg = new THREE.BufferGeometry();
+      gg.setAttribute("position", new THREE.Float32BufferAttribute(gl, 3));
+      chip.add(new THREE.LineSegments(gg, new THREE.LineBasicMaterial({ color: C.ground })));
+      const pinM = std(C.subtle, { metalness: 0.6, roughness: 0.35 }), capM = std(C.ink, { metalness: 0.3, roughness: 0.5 });
+      for (let s = 0; s < 4; s++)
+        for (let k = 0; k < 14; k++) {
+          const m = box(0.16, 0.08, 0.34, pinM), o = -2.15 + k * 0.33, a = (s * Math.PI) / 2;
+          m.position.set(Math.cos(a) * 2.6 - Math.sin(a) * o, -0.06, Math.sin(a) * 2.6 + Math.cos(a) * o);
+          m.rotation.y = -a + Math.PI / 2;
+          chip.add(m);
+        }
+      for (let k = 0; k < 20; k++) {
+        const m = box(0.22, 0.16, 0.14, capM), s = k % 4, o = -1.6 + Math.floor(k / 4) * 0.8, a = (s * Math.PI) / 2;
+        m.position.set(Math.cos(a) * 2.1 - Math.sin(a) * o, 0.21, Math.sin(a) * 2.1 + Math.cos(a) * o);
+        m.rotation.y = -a;
+        chip.add(m);
+      }
+      chip.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+      chip.position.set(0, 1.7, 0);
+      chip.rotation.set(0.34, 0.75, 0.06);
+      scene.add(chip);
+      // Cámara: el chip queda a la derecha (el texto ocupa la izquierda)
+      const cam = new THREE.PerspectiveCamera(34, W / H, 0.1, 200);
+      const cx = 960, fw = 2 * cx;
+      cam.aspect = fw / H;
+      cam.setViewOffset(fw, H, 0, 0, W, H);
+      cam.position.set(1.4, 10.4, 12.2);
+      cam.lookAt(0, 1.3, 0);
+      renderer.render(scene, cam);
+      const tl = gsap.timeline({ paused: true });
+      tl.set({}, {}, 1);
+      window.__timelines = { main: tl };
+    </script>
+  </body>
+</html>

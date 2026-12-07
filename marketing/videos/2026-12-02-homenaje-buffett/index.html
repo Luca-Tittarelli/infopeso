@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="es-AR" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <!-- Short «Homenaje a Warren Buffett (1930–2026)» · Infopeso · 1080×1920 · 51,1 s
+         Versión 2: fotos a pantalla completa, en blanco y negro, que se funden con el fondo (sin recuadros) + grano.
+         Las fotos de baja resolución (anuario, casa) van nítidas al ancho completo sobre una copia desenfocada.
+         Fotos de Wikimedia Commons con licencias libres: ver assets/fotos/creditos.json.
+         Zonas: imagen (0–1100) · etiqueta y crédito (1100–1165) · titular (1185–1360) · subtítulos (1390–1540).
+         Los tiempos siguen a las pausas de la locución (assets/audio/locucion.mp3, medidas con ffmpeg silencedetect).
+         Guion y fuentes: contenido/borradores/2026-12-02-short-homenaje-buffett.md -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Geist+Mono:wght@400;500&display=block"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/pulso-video.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--ground-000); color: var(--ink); }
+      #root { position: relative; width: 100%; height: 100%; font-family: var(--font-display); background: var(--ground-000); }
+
+      .scene { position: absolute; inset: 0; overflow: hidden; background: var(--ground-000); }
+
+      /* Fotos a pantalla completa */
+      .bg { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; filter: grayscale(1) contrast(1.06) brightness(0.92); }
+      .bg.blur { filter: grayscale(1) blur(30px) brightness(0.26); transform: scale(1.15); }
+      .band { position: absolute; left: 0; width: 1080px; object-fit: cover; filter: grayscale(1) contrast(1.06) brightness(0.95);
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 76%, transparent 100%);
+        mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 76%, transparent 100%); }
+      .band.top { -webkit-mask-image: linear-gradient(to bottom, black 0%, black 72%, transparent 100%); mask-image: linear-gradient(to bottom, black 0%, black 72%, transparent 100%); }
+      /* Velo para leer el texto: oscurece arriba (interfaz de la red) y funde la foto con el fondo abajo */
+      .shade { position: absolute; inset: 0; background: linear-gradient(to bottom,
+        color-mix(in srgb, var(--ground-000) 35%, transparent) 0%, transparent 15%, transparent 36%,
+        color-mix(in srgb, var(--ground-000) 88%, transparent) 55%, var(--ground-000) 66%); }
+      .shade.deep { background: linear-gradient(to bottom,
+        color-mix(in srgb, var(--ground-000) 45%, transparent) 0%, transparent 16%, transparent 30%,
+        color-mix(in srgb, var(--ground-000) 90%, transparent) 47%, var(--ground-000) 55%); }
+
+      /* Bloque inferior de las escenas con foto */
+      .meta { position: absolute; left: var(--safe-x); right: var(--safe-x); top: 1100px; display: flex; align-items: center; gap: 14px; font-size: 28px; color: var(--ink-muted); }
+      .meta img { width: 24px; height: auto; }
+      .cred { position: absolute; left: var(--safe-x); right: var(--safe-x); top: 1142px; font-size: 20px; color: var(--ink-subtle); }
+      .head { position: absolute; left: var(--safe-x); right: var(--safe-x); top: 1185px; height: 175px; }
+      .head > div { position: absolute; left: 0; right: 0; top: 0; }
+      .head .k { font-size: 28px; color: var(--ink-subtle); margin-bottom: 10px; }
+      .head .h { font-size: 100px; line-height: 0.98; font-weight: 800; letter-spacing: -0.045em; }
+      .head .s { font-size: 56px; line-height: 1.08; font-weight: 700; letter-spacing: -0.02em; }
+
+      /* Escenas tipográficas */
+      .tag { position: absolute; left: var(--safe-x); right: var(--safe-x); top: var(--safe-top); font-size: 30px; color: var(--ink-subtle); }
+      .tagcred { position: absolute; left: var(--safe-x); right: var(--safe-x); top: 264px; font-size: 20px; color: var(--ink-subtle); }
+      .mid { position: absolute; left: var(--safe-x); right: var(--safe-x); top: 300px; height: 850px; display: flex; flex-direction: column; justify-content: center; }
+      .mid .v-hero { white-space: nowrap; }
+      .mid .v-sub { color: var(--ink-muted); margin-top: 18px; }
+
+      /* 5 · Gráfico */
+      #chart { position: absolute; left: 0; top: 300px; width: 1080px; height: 850px; overflow: visible; }
+      #num-wrap { position: absolute; left: var(--safe-x); right: var(--safe-x); top: 330px; }
+      #num-k { font-size: 30px; color: var(--ink-subtle); display: flex; justify-content: space-between; }
+      #num { font-size: 108px; line-height: 1; font-weight: 800; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--up); margin-top: 10px; }
+      .ax { font-family: var(--font-mono); font-weight: 500; font-size: 28px; letter-spacing: 0.06em; fill: var(--ink-subtle); }
+
+      /* 9 y 10 · La cita, palabra por palabra */
+      .quote { position: absolute; left: var(--safe-x); right: var(--safe-x); top: 300px; height: 850px; display: flex; flex-direction: column; justify-content: center; }
+      .quote.low { top: 1040px; height: 500px; }
+      .quote p { font-size: 70px; line-height: 1.12; font-weight: 700; letter-spacing: -0.025em; }
+      .quote p + p { margin-top: 26px; }
+      .quote .w { opacity: 0.22; }
+
+      /* 11 · Firma y despedida */
+      #firma { position: absolute; left: var(--safe-x); top: 1150px; width: 600px; height: auto; filter: invert(0.94); }
+      #rip { position: absolute; left: var(--safe-x); right: var(--safe-x); top: 1300px; font-size: 64px; line-height: 1.05; font-weight: 700; letter-spacing: -0.025em; }
+
+      /* Grano de película, determinista (se mueve por la timeline) */
+      #grain { position: absolute; inset: 0; pointer-events: none; opacity: 0.1; mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>"); }
+
+      /* Subtítulos */
+      #caps { position: absolute; left: var(--safe-x); right: var(--safe-x); top: 1390px; height: 150px; }
+      .cap { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; opacity: 0; }
+      .cap span { color: var(--ink); font-size: 46px; line-height: 1.24; font-weight: 600; text-align: center; max-width: 888px; }
+
+      /* Cierre */
+      #outro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px; background: var(--ground-000); padding: 0 var(--safe-x) 120px; text-align: center; }
+      #outro img { width: 560px; height: auto; }
+      #outro .aviso { font-size: 40px; font-weight: 600; color: var(--ink-muted); }
+      #outro .v-label { font-size: 28px; line-height: 1.45; color: var(--ink-subtle); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="51.1" data-width="1080" data-height="1920">
+      <audio id="audio" class="clip" data-start="0" data-duration="51.1" data-track-index="9" data-volume="1" src="assets/audio/mezcla.mp3"></audio>
+
+      <!-- 1 · Retrato (cuadro 0 = miniatura) -->
+      <div id="s1" class="scene clip" data-start="0" data-duration="4.55" data-track-index="2">
+        <img class="bg kb" data-layout-allow-overflow src="assets/fotos/retrato-2015.jpg" alt="Warren Buffett en 2015" style="object-position: 50% 0%; transform-origin: 50% 25%" />
+        <div class="shade"></div>
+        <div class="meta v-label"><img src="assets/isotipo-triangulo.svg" alt="" />1930 – 2026</div>
+        <div class="cred v-label" data-layout-ignore>Foto: ITA, gobierno de EE. UU. · dominio público</div>
+        <div class="head"><div><div class="h">Warren Buffett</div></div></div>
+      </div>
+
+      <!-- 2 · La asamblea de Berkshire: miles mirándolo en la pantalla -->
+      <div id="s2" class="scene clip" data-start="4.1" data-duration="3.5" data-track-index="3">
+        <img class="bg kb" data-layout-allow-overflow src="assets/fotos/asamblea-2025.jpg" alt="Asamblea anual de Berkshire Hathaway en 2025" style="object-position: 95% 50%; transform-origin: 80% 20%" />
+        <div class="shade"></div>
+        <div class="meta v-label">Asamblea de Berkshire · Omaha · 2025</div>
+        <div class="cred v-label" data-layout-ignore>Foto: Good-investing · CC0</div>
+        <div class="head"><div data-in="4.5"><div class="s">«El mejor inversor de todos los tiempos»</div><div class="k v-label" style="margin-top: 12px">Greg Abel, CEO de Berkshire</div></div></div>
+      </div>
+
+      <!-- 3 · El chico del anuario (foto chica: nítida al ancho completo sobre su copia desenfocada) -->
+      <div id="s3" class="scene clip" data-start="7.15" data-duration="3.45" data-track-index="2">
+        <img class="bg blur" data-layout-allow-overflow src="assets/fotos/anuario-1947.jpg" alt="" />
+        <img class="band kb" data-layout-allow-overflow src="assets/fotos/anuario-1947.jpg" alt="Warren Buffett en el anuario de su secundaria, 1947" style="top: 40px; height: 1309px; transform-origin: 50% 35%" />
+        <div class="shade"></div>
+        <div class="meta v-label">Anuario escolar · 1947</div>
+        <div class="cred v-label" data-layout-ignore>Foto: anuario Woodrow Wilson High School · dominio público</div>
+        <div class="head"><div data-in="7.5"><div class="k v-label">Acciones preferidas de</div><div class="h">Cities Service</div></div></div>
+      </div>
+
+      <!-- 4 · US$ 8 por acción -->
+      <div id="s4" class="scene clip" data-start="10.15" data-duration="5.45" data-track-index="3">
+        <div class="tag v-label">1962 · New Bedford, Massachusetts</div>
+        <div class="mid">
+          <div class="v-hero">US$ 8</div>
+          <div class="v-sub" data-in="10.9">por acción, una textil en crisis</div>
+        </div>
+        <div class="head"><div data-in="13.81"><div class="h">Berkshire Hathaway</div></div></div>
+      </div>
+
+      <!-- 5 · Mil dólares en 1965 -->
+      <div id="s5" class="scene clip" data-start="15.15" data-duration="6.85" data-track-index="2">
+        <div class="tag v-label">Berkshire Hathaway · 1965 – 2024</div>
+        <svg id="chart" viewBox="0 0 1080 850" data-layout-allow-overlap>
+          <line x1="96" y1="790" x2="984" y2="790" stroke="var(--line)" stroke-width="3" />
+          <path id="sp" d="" fill="none" stroke="var(--ink-subtle)" stroke-width="6" stroke-linecap="round" />
+          <path id="brk" d="" fill="none" stroke="var(--up)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+          <text x="110" y="768" class="ax" data-in="16.2">S&amp;P 500: US$ 391.540</text>
+          <text x="96" y="838" class="ax">1965</text>
+          <text x="984" y="838" class="ax" text-anchor="end">2024</text>
+        </svg>
+        <div id="num-wrap">
+          <div id="num-k" class="v-label"><span>US$ 1.000 en 1965</span><span id="yr">1965</span></div>
+          <div id="num">US$ 1.000</div>
+        </div>
+        <div class="head"><div data-in="16.0"><div class="s">19,9 % por año, durante 60 años</div><div class="k v-label" style="margin-top: 14px">Valor de mercado por acción · carta anual 2024</div></div></div>
+      </div>
+
+      <!-- 6 · La casa de Omaha (foto chica: nítida al ancho completo sobre su copia desenfocada) -->
+      <div id="s6" class="scene clip" data-start="21.55" data-duration="3.8" data-track-index="3">
+        <img class="bg blur" data-layout-allow-overflow src="assets/fotos/casa-2.jpg" alt="" />
+        <img class="band top kb" data-layout-allow-overflow src="assets/fotos/casa-2.jpg" alt="La casa de Warren Buffett en Omaha" style="top: 0px; height: 960px; transform-origin: 50% 70%" />
+        <div class="shade"></div>
+        <div class="meta v-label">Su casa · Omaha, Nebraska</div>
+        <div class="cred v-label" data-layout-ignore>Foto: TEDizen · CC BY 2.0</div>
+        <div class="head"><div data-in="21.9"><div class="k v-label">La compró en los años 50 por</div><div class="h">US$ 31.500</div></div></div>
+      </div>
+
+      <!-- 7 · El 99 %, con buzo y guante en un partido de béisbol -->
+      <div id="s7" class="scene clip" data-start="24.9" data-duration="4.6" data-track-index="2">
+        <img class="bg kb" data-layout-allow-overflow src="assets/fotos/beisbol-2013.jpg" alt="Warren Buffett en un partido de béisbol en 2013" style="object-position: 0% 0%; transform-origin: 40% 20%" />
+        <div class="shade"></div>
+        <div class="meta v-label">Omaha Storm Chasers · 2013</div>
+        <div class="cred v-label" data-layout-ignore>Foto: Minda Haas Kuhlmann · CC BY 2.0</div>
+        <div class="head"><div data-in="26.6"><div class="k v-label">The Giving Pledge · 2010</div><div class="h">99 %</div></div></div>
+      </div>
+
+      <!-- 8 · Hace unas semanas -->
+      <div id="s8" class="scene clip" data-start="29.05" data-duration="2.2" data-track-index="3">
+        <div class="mid" style="align-items: center" data-layout-allow-overlap><div class="v-label" style="color: var(--ink-subtle)" data-in="29.3">Noviembre de 2026</div></div>
+      </div>
+
+      <!-- 9 · La cita, primera parte (sobre negro y en silencio) -->
+      <div id="s9" class="scene clip" data-start="31.0" data-duration="6.0" data-track-index="2">
+        <div class="tag v-label" data-layout-allow-overlap>Warren Buffett · noviembre de 2026</div>
+        <div class="quote"><p id="q1"></p></div>
+      </div>
+
+      <!-- 10 · La cita, segunda parte (sobre su sonrisa) -->
+      <div id="s10" class="scene clip" data-start="36.75" data-duration="6.9" data-track-index="3">
+        <img class="bg kb" data-layout-allow-overflow src="assets/fotos/retrato-2010.jpg" alt="Warren Buffett sonriendo, 2010" style="height: 1240px; object-position: 50% 0%; transform-origin: 50% 30%" />
+        <div class="shade deep"></div>
+        <div class="cred v-label" data-layout-ignore style="top: 1010px">Foto: Anthony Quintano · CC BY 4.0</div>
+        <div class="quote low"><p id="q2a"></p><p id="q2b"></p></div>
+      </div>
+
+      <!-- 11 · Retrato, firma y despedida (misma composición que el cuadro 0) -->
+      <div id="s11" class="scene clip" data-start="43.2" data-duration="4.45" data-track-index="2">
+        <img class="bg kb" data-layout-allow-overflow src="assets/fotos/retrato-2015.jpg" alt="Warren Buffett en 2015" style="object-position: 50% 0%; transform-origin: 50% 25%" />
+        <div class="shade"></div>
+        <div class="meta v-label"><img src="assets/isotipo-triangulo.svg" alt="" />1930 – 2026</div>
+        <img id="firma" src="assets/fotos/firma.png" alt="Firma de Warren Buffett" />
+        <div id="rip">Descansá en paz, Warren.</div>
+      </div>
+
+      <!-- Grano sobre todas las escenas -->
+      <div id="grain" class="clip" data-start="0" data-duration="47.65" data-track-index="7" data-layout-ignore></div>
+
+      <!-- Subtítulos (no van en 9 y 10: la cita en pantalla ya es el subtítulo) -->
+      <div id="caps" class="clip" data-start="0" data-duration="31.0" data-track-index="5"></div>
+
+      <!-- Cierre: aviso, fuentes y logo (sin CTA). Los créditos de cada foto van en su escena. -->
+      <div id="outro" class="clip" data-start="47.6" data-duration="3.5" data-track-index="6">
+        <img src="assets/logo-principal-sobre-oscuro.svg" alt="Infopeso" />
+        <span class="aviso">No es recomendación de inversión.</span>
+        <span class="v-label">Fuentes: Berkshire Hathaway · ABC News · 01/12/2026</span>
+      </div>
+    </div>
+
+    <script>
+      const fmt = (v) => new Intl.NumberFormat("es-AR").format(v);
+      const tl = gsap.timeline({ paused: true });
+
+      // ─── Fundidos entre escenas (cada escena se superpone con la anterior) ──────────────────
+      ["#s2", "#s3", "#s4", "#s5", "#s6", "#s7", "#s8", "#s9", "#s10", "#s11"].forEach((id) => {
+        const t = Number(document.querySelector(id).dataset.start);
+        tl.fromTo(id, { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power1.out" }, t);
+      });
+
+      // ─── Movimiento lento sobre cada foto ───────────────────────────────────────────────────
+      document.querySelectorAll(".scene").forEach((sc) => {
+        const img = sc.querySelector(".kb");
+        if (!img) return;
+        const a = Number(sc.dataset.start);
+        const d = Number(sc.dataset.duration);
+        tl.fromTo(img, { scale: 1.0 }, { scale: 1.08, duration: d, ease: "none" }, a);
+      });
+
+      // ─── Grano: cambia de posición 12 veces por segundo ─────────────────────────────────────
+      tl.fromTo("#grain", { backgroundPosition: "0px 0px" }, { backgroundPosition: "-4096px 2816px", duration: 47.65, ease: "steps(572)" }, 0);
+
+      // ─── Subtítulos: siguen a la locución ───────────────────────────────────────────────────
+      const CAPS = [
+        [0.0, 1.6, "Murió Warren Buffett."],
+        [1.96, 3.95, "Tenía 96 años."],
+        [4.28, 7.05, "Para muchos, el mejor inversor de la historia."],
+        [7.31, 10.05, "Compró su primera acción a los 11 años."],
+        [10.3, 11.95, "En 1962 empezó a comprar"],
+        [11.95, 13.65, "una textil en crisis:"],
+        [13.81, 15.1, "Berkshire Hathaway."],
+        [15.34, 18.27, "Mil dólares invertidos ahí en 1965"],
+        [18.27, 21.4, "llegaron a valer más de 55 millones."],
+        [21.5, 23.25, "Nunca se mudó de la casa"],
+        [23.25, 25.05, "que compró en los años 50."],
+        [25.07, 28.9, "Y prometió regalar el 99 % de su fortuna."],
+        [29.34, 30.95, "Hace unas semanas escribió:"],
+      ];
+      const caps = document.getElementById("caps");
+      CAPS.forEach(([a, b, text]) => {
+        const el = document.createElement("div");
+        el.className = "cap";
+        el.innerHTML = "<span></span>";
+        el.firstChild.textContent = text;
+        caps.appendChild(el);
+        tl.set(el, { opacity: 1 }, a).set(el, { opacity: 0 }, b);
+      });
+
+      // ─── Entradas genéricas: data-in en segundos del video ──────────────────────────────────
+      document.querySelectorAll("[data-in]").forEach((el) => {
+        tl.fromTo(el, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, Number(el.dataset.in));
+      });
+
+      // ─── 8 · La etiqueta se apaga antes de que entre la cita ───────────────────────────────
+      tl.to("#s8 .v-label", { opacity: 0, duration: 0.25, ease: "power1.in" }, 30.75);
+
+      // ─── 5 · Curva de 60 años: Berkshire y S&P 500 crecen al mismo tiempo ───────────────────
+      // Multiplicadores oficiales 1965–2024 (carta anual de Berkshire 2024): ×55.023,84 y ×391,54.
+      const M_BRK = 55023.84, M_SP = 391.54, X0 = 96, X1 = 984, Y0 = 790, H = 490, STEPS = 120;
+      const curve = (M, p) => {
+        const n = Math.max(1, Math.round(STEPS * p));
+        let d = "";
+        for (let i = 0; i <= n; i++) {
+          const q = i / STEPS;
+          const v = (Math.pow(M, q) - 1) / (M_BRK - 1); // misma escala lineal para las dos curvas
+          d += (i ? " L " : "M ") + (X0 + q * (X1 - X0)).toFixed(1) + " " + (Y0 - v * H).toFixed(1);
+        }
+        return d;
+      };
+      const brk = document.getElementById("brk"), sp = document.getElementById("sp");
+      const num = document.getElementById("num"), yr = document.getElementById("yr");
+      const prog = { p: 0 };
+      const draw = () => {
+        brk.setAttribute("d", curve(M_BRK, prog.p));
+        sp.setAttribute("d", curve(M_SP, prog.p));
+        const v = prog.p >= 1 ? 55023840 : Math.round(1000 * Math.pow(M_BRK, prog.p));
+        num.textContent = "US$ " + fmt(v);
+        yr.textContent = String(Math.min(2024, 1965 + Math.floor(prog.p * 60)));
+      };
+      draw();
+      tl.fromTo(prog, { p: 0 }, { p: 1, duration: 5.4, ease: "none", onUpdate: draw }, 15.5);
+
+      // ─── 9 y 10 · La cita se enciende palabra por palabra, al ritmo de la voz ───────────────
+      const karaoke = (el, text, a, b) => {
+        const words = text.split(" ");
+        el.innerHTML = words.map((w) => `<span class="w">${w}</span>`).join(" ");
+        const weights = words.map((w) => w.replace(/[«».,:]/g, "").length + 2);
+        const total = weights.reduce((s, x) => s + x, 0);
+        let acc = 0;
+        el.querySelectorAll(".w").forEach((span, i) => {
+          tl.to(span, { opacity: 1, duration: 0.18, ease: "power1.out" }, a + (acc / total) * (b - a));
+          acc += weights[i];
+        });
+      };
+      karaoke(document.getElementById("q1"), "«Gran parte de mi suerte vino de gente que fue amable conmigo sin esperar nada a cambio.»", 31.18, 36.4);
+      karaoke(document.getElementById("q2a"), "«Agradecele a una de esas personas.", 37.03, 39.0);
+      const q2b = document.getElementById("q2b");
+      q2b.innerHTML = '<span id="q2b1"></span> <span id="q2b2"></span>';
+      karaoke(document.getElementById("q2b1"), "Mejor todavía:", 39.46, 40.3);
+      karaoke(document.getElementById("q2b2"), "sé vos esa persona para alguien.»", 40.74, 42.8);
+
+      // ─── 11 · La firma se escribe y aparece la despedida ────────────────────────────────────
+      tl.fromTo("#firma", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 1.7, ease: "power1.inOut" }, 43.6)
+        .fromTo("#rip", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.9, ease: "power2.out" }, 45.2);
+
+      // ─── Cierre ─────────────────────────────────────────────────────────────────────────────
+      tl.fromTo("#outro", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power1.out" }, 47.6)
+        .fromTo("#outro img", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.55, ease: "expo.out" }, 47.7);
+
+      tl.set({}, {}, 51.1); // fija la duración total
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,99 @@
+{
+  "duracion": 55.04,
+  "voz": "JXKQ929SO0LLl7spbEAI",
+  "modelo": "eleven_v4",
+  "caracteres": 822,
+  "tramos": [
+    [
+      0,
+      2.92,
+      "En octubre, el petróleo le ganó a la soja."
+    ],
+    [
+      3.12,
+      5.88,
+      "Fue el producto que más exportó la Argentina."
+    ],
+    [
+      6.08,
+      8.24,
+      "¿Y qué le espera a Vaca Muerta?"
+    ],
+    [
+      8.28,
+      13.44,
+      "Hoy, Neuquén saca 724.000 barriles por día. Un récord."
+    ],
+    [
+      13.84,
+      16.08,
+      "Primero, 2027."
+    ],
+    [
+      16.12,
+      21.6,
+      "Se abre un caño nuevo de 437 km hasta la costa de Río Negro."
+    ],
+    [
+      21.72,
+      27.2,
+      "Arranca con 180.000 barriles por día y apunta a 550.000."
+    ],
+    [
+      27.28,
+      29.2,
+      "Después, 2030."
+    ],
+    [
+      29.24,
+      35.2,
+      "La meta del país: producir 1.500.000 barriles por día y exportar 1.000.000."
+    ],
+    [
+      35.24,
+      38.88,
+      "Y la planta de YPF y sus socios para exportar gas en barco."
+    ],
+    [
+      39.2,
+      48.28,
+      "¿Cuántos dólares de exportación? Las petroleras calculan US$ 30.000 M por año. El Gobierno, con el petróleo caro, más de US$ 50.000 M."
+    ],
+    [
+      48.48,
+      52.88,
+      "¿Qué puede frenarlo? El precio del petróleo y que lleguen las inversiones."
+    ],
+    [
+      53.28,
+      55.12,
+      "¿Vos qué creés: llega?"
+    ]
+  ],
+  "escenas": [
+    [
+      0,
+      8.24
+    ],
+    [
+      8.28,
+      13.44
+    ],
+    [
+      13.84,
+      27.2
+    ],
+    [
+      27.28,
+      38.88
+    ],
+    [
+      39.2,
+      48.28
+    ],
+    [
+      48.48,
+      55.12
+    ]
+  ]
+}

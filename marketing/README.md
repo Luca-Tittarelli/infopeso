@@ -14,6 +14,16 @@ Pedidos de ejemplo:
 - «Hacé un reel de 20 s mostrando cómo importar el CSV de Cocos.»
 - «Revisá este borrador antes de publicarlo.»
 
+## Desde el celular
+
+1. En la PC: abrí la sesión **Fábrica de videos** de Claude Code (carpeta `marketing/`), con **Remote Control** activado y modo **Auto**. Dejá Chrome abierto con la extensión de Claude y las sesiones de YouTube y TikTok iniciadas.
+2. En el celular: app de Claude → Code → **Fábrica de videos** → «Hacé un video de …».
+3. Te llega el guion → respondé «dale» o pedí cambios.
+4. Te llega el MP4 con los textos → «sí» para publicar en YouTube y TikTok (o «solo YouTube»).
+5. Te llegan los links.
+
+La PC tiene que estar prendida y con la app de Claude abierta. El mismo pedido funciona escrito en la PC.
+
 ## Instalación (una vez)
 
 Requisitos: Node 22+ y FFmpeg (ya están en esta máquina).
@@ -44,13 +54,15 @@ marketing/
 ├── .claude/
 │   ├── agents/                ← copywriter, estratega-contenido, editor-video, revisor-marca
 │   ├── skills/                ← copy-infopeso, posteo-redes, dato-del-dia, guion-video,
-│   │                             video-hyperframes, revision-marca
+│   │                             video-hyperframes, revision-marca, video
 │   └── settings.json          ← permisos para HyperFrames y la herramienta de datos
 ├── contexto/                  ← producto, audiencia, voz y tono, compliance, pilares,
 │                                 competencia, fuentes de datos
 ├── marca/                     ← guía visual para piezas + tokens para video (pulso-video.css)
 │                                 La fuente de verdad sigue siendo ../brand/
 ├── herramientas/datos.mjs     ← trae dólar, riesgo país e inflación reales en formato es-AR
+├── herramientas/locucion.mjs  ← locución con la voz de Lionel (ElevenLabs) + tiempos para subtítulos
+├── .env                       ← clave de ElevenLabs (no se versiona)
 ├── contenido/                 ← calendario, registro de lo publicado, plantilla, borradores
 └── videos/
     └── _plantilla-dato/       ← proyecto HyperFrames de marca (1080×1920, 10 s)

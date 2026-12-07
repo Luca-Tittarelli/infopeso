@@ -14,9 +14,9 @@ HyperFrames compone videos como HTML: elementos con `class="clip"` y `data-start
 1. **Guion** con la skill `guion-video` (tabla de escenas aprobada o al menos clara).
 2. **Proyecto nuevo** copiando la plantilla:
    ```bash
-   cp -r videos/_plantilla-dato videos/AAAA-MM-DD-slug
+   cp -r videos/_plantilla-3d videos/AAAA-MM-DD-slug   # o _plantilla-dato si el video es todo 2D
    ```
-   (PowerShell: `Copy-Item -Recurse videos/_plantilla-dato videos/AAAA-MM-DD-slug`). Actualizá `meta.json` (`id`, `name`) y `package.json` (`name`).
+   (PowerShell: `Copy-Item -Recurse videos/_plantilla-3d videos/AAAA-MM-DD-slug`). Estándar: 3D + 2D: 3D (three.js) en los momentos importantes —gancho, cifra central, metáfora principal, placas de capítulo— y 2D en el resto (ver `marca/guia-visual-para-piezas.md`); el README de `_plantilla-3d` lista las piezas 3D listas para usar. Actualizá `meta.json` (`id`, `name`) y `package.json` (`name`).
    Para otro formato: cambiá `data-resolution`, el `viewport`, `width/height` de `html, body` y `data-width/height` del root (1080×1080 cuadrado, 1080×1350 carrusel, 1920×1080 horizontal).
 3. **Componer** en `index.html`:
    - Estilos solo con variables de `assets/pulso-video.css` (copia de `marca/pulso-video.css`) y clases `.v-hero .v-title .v-sub .v-body .v-label`. Ningún hex suelto.

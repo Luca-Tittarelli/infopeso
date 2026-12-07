@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="es-AR" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <!-- Reel «La supuesta espía y el CEO de Nvidia» · Infopeso · 1080×1920 · 54,5 s
+         Versión 2: fondos de color e ilustraciones planas (a pedido, se aparta del fondo oscuro de Pulso).
+         Zonas fijas: etiqueta (220) · titular (310–520) · ilustración (300–1300) · subtítulos (1350–1540).
+         Guion y fuentes: contenido/borradores/2026-11-12-reel-nvidia-ceo.md -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Geist+Mono:wght@400;500&display=block"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/pulso-video.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --navy: #18223f; --navy-deep: #0e1630; --navy-line: #33447a;
+        --cream: #f1ece4; --orange: #ff6a33; --blue: #6e9bff; --plum: #3a1f3d;
+        --yellow: #ffc857; --pink: #ffe3d0; --pink-ink: #d9b39b; --black: #141210;
+        --skin-a: #e8b98f; --skin-b: #f2d2b6; --hair-a: #c9c4bd; --hair-b: #4a2f24;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--navy); color: var(--cream); }
+      #root { position: relative; width: 100%; height: 100%; font-family: var(--font-display); background: var(--navy); }
+
+      .scene { position: absolute; inset: 0; }
+      .bg-navy { background: var(--navy); color: var(--cream); }
+      .bg-cream { background: var(--cream); color: var(--navy); }
+      .bg-blue { background: var(--blue); color: var(--navy); }
+      .bg-plum { background: var(--plum); color: var(--cream); }
+      .flash { position: absolute; inset: 0; background: var(--orange); opacity: 0; }
+
+      /* Etiqueta de día */
+      .pill { position: absolute; left: var(--safe-x); top: var(--safe-top); display: inline-flex; align-items: center; gap: 16px; padding: 14px 26px; border-radius: 40px; background: var(--black); color: var(--cream); font-family: var(--font-mono); font-weight: 500; font-size: 30px; letter-spacing: 0.06em; text-transform: uppercase; }
+      .pill img { width: 26px; height: auto; }
+
+      /* Titular: una sola idea, arriba, lejos de los subtítulos */
+      .head { position: absolute; left: var(--safe-x); right: var(--safe-x); top: 312px; }
+      .head > div { position: absolute; top: 0; left: 0; right: 0; }
+      .head .k { font-family: var(--font-mono); font-weight: 500; font-size: 30px; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 10px; }
+      .head .h { font-size: 104px; line-height: 0.98; font-weight: 800; letter-spacing: -0.045em; }
+      .t-orange { color: var(--orange); } .t-navy { color: var(--navy); } .t-blue { color: var(--blue); }
+      #num { font-size: 150px; line-height: 0.95; font-weight: 800; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .center { position: absolute; left: var(--safe-x); right: var(--safe-x); top: 300px; height: 1000px; display: flex; align-items: center; justify-content: center; font-size: 250px; font-weight: 800; letter-spacing: -0.05em; }
+
+      /* Ilustración */
+      .art { position: absolute; left: 0; top: 300px; width: 1080px; height: 1000px; overflow: visible; display: block; }
+      .c-navy { fill: var(--navy); } .c-deep { fill: var(--navy-deep); } .c-cream { fill: var(--cream); } .c-orange { fill: var(--orange); }
+      .c-blue { fill: var(--blue); } .c-plum { fill: var(--plum); } .c-yellow { fill: var(--yellow); } .c-pink { fill: var(--pink); }
+      .c-pinkink { fill: var(--pink-ink); } .c-black { fill: var(--black); } .c-none { fill: none; }
+      .c-skin-a { fill: var(--skin-a); } .c-skin-b { fill: var(--skin-b); } .c-hair-a { fill: var(--hair-a); } .c-hair-b { fill: var(--hair-b); }
+      .k-navyline { stroke: var(--navy-line); } .k-cream { stroke: var(--cream); } .k-navy { stroke: var(--navy); } .k-blue { stroke: var(--blue); } .k-orange { stroke: var(--orange); } .k-yellow { stroke: var(--yellow); }
+      .m { font-family: var(--font-mono); font-weight: 500; letter-spacing: 0.06em; }
+      .d { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.03em; }
+
+      /* Subtítulos: zona propia, caja oscura legible sobre cualquier fondo */
+      #caps { position: absolute; left: var(--safe-x); right: var(--safe-x); top: 1350px; height: 180px; }
+      .cap { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; opacity: 0; }
+      .cap span { background: var(--black); color: var(--cream); font-size: 48px; line-height: 1.22; font-weight: 700; text-align: center; padding: 20px 34px; border-radius: 24px; max-width: 888px; }
+
+      /* Cierre */
+      #outro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 44px; background: var(--ground-000); padding: 0 var(--safe-x) 160px; text-align: center; }
+      #outro img { width: 620px; height: auto; }
+      #outro .v-label { font-size: 28px; color: var(--ink-subtle); }
+      #outro .aviso { font-size: 40px; font-weight: 600; color: var(--ink-muted); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="54.5" data-width="1080" data-height="1920">
+      <audio id="audio" class="clip" data-start="0" data-duration="54.5" data-track-index="9" data-volume="1" src="assets/audio/mezcla.mp3"></audio>
+
+      <!-- 1 · La puerta cerrada (cuadro 0 = miniatura) -->
+      <div id="s1" class="scene bg-navy clip" data-start="0" data-duration="4.92" data-track-index="2">
+        <div class="pill"><img src="assets/isotipo-triangulo.svg" alt="" />Miércoles · de noche</div>
+        <svg class="art" viewBox="0 0 1080 1000">
+          <polygon id="floorlight" points="296,892 784,892 930,1000 150,1000" class="c-yellow" opacity="0.28" />
+          <rect x="290" y="250" width="500" height="642" class="c-deep k-navyline" stroke-width="8" />
+          <line id="gap" x1="540" y1="258" x2="540" y2="880" class="k-yellow" stroke-width="5" />
+          <rect x="500" y="520" width="14" height="90" rx="7" class="c-cream" />
+          <rect x="566" y="520" width="14" height="90" rx="7" class="c-cream" />
+          <rect x="380" y="330" width="320" height="70" rx="12" class="c-navy" />
+          <text x="540" y="377" text-anchor="middle" class="m c-cream" font-size="32">DIRECTORIO</text>
+          <rect id="doorlight" x="296" y="878" width="488" height="14" class="c-yellow" />
+          <rect id="sh1" x="320" y="876" width="70" height="18" class="c-deep" />
+          <rect id="sh2" x="690" y="876" width="52" height="18" class="c-deep" />
+          <line x1="60" y1="892" x2="290" y2="892" class="k-navyline" stroke-width="8" />
+          <line x1="790" y1="892" x2="1020" y2="892" class="k-navyline" stroke-width="8" />
+        </svg>
+        <div class="head"><div data-in="0" data-out="1.5"><div class="h t-orange">¿Una espía china?</div></div></div>
+      </div>
+
+      <!-- 2 · La mesa: un solo tema -->
+      <div id="s2" class="scene bg-cream clip" data-start="4.92" data-duration="5.46" data-track-index="2">
+        <div class="pill"><img src="assets/isotipo-triangulo.svg" alt="" />Un solo tema</div>
+        <svg class="art" viewBox="0 0 1080 1000">
+          <g transform="translate(0 60)">
+            <rect x="390" y="330" width="300" height="500" rx="56" class="c-navy" />
+            <g id="seats"></g>
+            <rect id="halo" x="440" y="170" width="200" height="150" rx="36" class="c-orange" opacity="0" />
+            <g id="founder-top"></g>
+          </g>
+        </svg>
+        <div class="head"><div data-in="8.96"><div class="h">Jensen Huang</div></div></div>
+      </div>
+
+      <!-- 3 · La nota del fin de semana -->
+      <div id="s3" class="scene bg-blue clip" data-start="10.38" data-duration="4.26" data-track-index="2">
+        <div class="pill"><img src="assets/isotipo-triangulo.svg" alt="" />Fin de semana</div>
+        <svg class="art" viewBox="0 0 1080 1000">
+          <g id="paper">
+            <g transform="translate(540 540) rotate(-5)">
+              <rect x="-330" y="-400" width="660" height="800" rx="10" class="c-pink" />
+              <text x="0" y="-306" text-anchor="middle" class="d c-navy" font-size="62">FINANCIAL TIMES</text>
+              <rect x="-290" y="-274" width="580" height="6" class="c-navy" />
+              <rect x="-290" y="-236" width="580" height="46" rx="6" class="c-navy" />
+              <rect x="-290" y="-174" width="400" height="46" rx="6" class="c-navy" />
+              <rect x="-290" y="-90" width="270" height="250" rx="8" class="c-orange" />
+              <circle cx="-195" cy="10" r="34" class="c-navy" /><path d="M -255 120 Q -255 56 -195 56 Q -135 56 -135 120 Z" class="c-navy" />
+              <circle cx="-95" cy="30" r="28" class="c-navy" /><path d="M -145 130 Q -145 70 -95 70 Q -45 70 -45 130 Z" class="c-navy" />
+              <g class="c-pinkink">
+                <rect x="20" y="-90" width="270" height="18" rx="5" /><rect x="20" y="-52" width="240" height="18" rx="5" />
+                <rect x="20" y="-14" width="270" height="18" rx="5" /><rect x="20" y="24" width="200" height="18" rx="5" />
+                <rect x="20" y="62" width="270" height="18" rx="5" /><rect x="20" y="100" width="250" height="18" rx="5" />
+                <rect x="20" y="138" width="150" height="18" rx="5" />
+                <rect x="-290" y="210" width="580" height="18" rx="5" /><rect x="-290" y="248" width="540" height="18" rx="5" />
+                <rect x="-290" y="286" width="580" height="18" rx="5" /><rect x="-290" y="324" width="360" height="18" rx="5" />
+              </g>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- 4 y 5 · La pareja secreta y la revelación -->
+      <div id="s4" class="scene bg-plum clip" data-start="14.64" data-duration="7.83" data-track-index="2">
+        <div class="flash" id="flash"></div>
+        <div class="pill"><img src="assets/isotipo-triangulo.svg" alt="" />Según la prensa</div>
+        <svg class="art" viewBox="0 0 1080 1000">
+          <g id="man4"></g>
+          <g id="woman4" data-in="16.2"></g>
+          <path id="heart" d="M 540 590 C 470 540 470 470 510 470 C 528 470 540 484 540 498 C 540 484 552 470 570 470 C 610 470 610 540 540 590 Z" class="c-orange" opacity="0" />
+          <g>
+            <rect x="170" y="880" width="280" height="64" rx="32" class="c-black" />
+            <text x="310" y="924" text-anchor="middle" class="m c-cream" font-size="30">EL CEO</text>
+          </g>
+          <g data-in="16.2">
+            <rect id="tag-a" x="610" y="880" width="320" height="64" rx="32" class="c-black" />
+            <text id="tag-a-t" x="770" y="924" text-anchor="middle" class="m c-cream" font-size="30">SU PAREJA</text>
+            <text id="tag-b-t" x="770" y="924" text-anchor="middle" class="m c-cream" font-size="30" opacity="0" data-layout-allow-overlap>SUPUESTA ESPÍA</text>
+          </g>
+        </svg>
+        <div class="head">
+          <div data-in="16.6" data-out="20.9"><div class="h">Una pareja secreta</div></div>
+          <div data-in="20.98"><div class="k t-navy">Según inteligencia de EE. UU.</div><div class="h t-navy">¿Espía china?</div></div>
+        </div>
+      </div>
+
+      <!-- 6 · La ruta de los chips -->
+      <div id="s6" class="scene bg-navy clip" data-start="22.47" data-duration="5.07" data-track-index="2">
+        <div class="pill"><img src="assets/isotipo-triangulo.svg" alt="" />Bajo investigación</div>
+        <svg class="art" viewBox="0 0 1080 1000">
+          <line x1="205" y1="760" x2="875" y2="760" class="k-cream" stroke-width="8" stroke-dasharray="20 18" stroke-linecap="round" data-in="24.6" />
+          <g data-in="24.6">
+            <line x1="205" y1="580" x2="205" y2="760" class="k-cream" stroke-width="8" stroke-dasharray="20 18" stroke-linecap="round" />
+            <rect x="60" y="300" width="290" height="280" rx="36" class="c-cream" />
+            <text x="205" y="462" text-anchor="middle" class="d c-navy" font-size="64">NVIDIA</text>
+          </g>
+          <g data-in="22.6">
+            <rect x="395" y="300" width="290" height="280" rx="36" class="c-orange" />
+            <text x="540" y="410" text-anchor="middle" class="d c-navy" font-size="44">La empresa</text>
+            <text x="540" y="462" text-anchor="middle" class="d c-navy" font-size="44">donde ella</text>
+            <text x="540" y="514" text-anchor="middle" class="d c-navy" font-size="44">trabajaba</text>
+          </g>
+          <g data-in="26.0">
+            <line x1="875" y1="580" x2="875" y2="760" class="k-cream" stroke-width="8" stroke-dasharray="20 18" stroke-linecap="round" />
+            <rect x="730" y="300" width="290" height="280" rx="36" class="c-blue" />
+            <text x="875" y="436" text-anchor="middle" class="d c-navy" font-size="56">Firmas</text>
+            <text x="875" y="496" text-anchor="middle" class="d c-navy" font-size="56">chinas</text>
+          </g>
+          <g id="chips"></g>
+        </svg>
+      </div>
+
+      <!-- 7 · La demanda -->
+      <div id="s7" class="scene bg-cream clip" data-start="27.54" data-duration="2.74" data-track-index="2">
+        <div class="pill"><img src="assets/isotipo-triangulo.svg" alt="" />Lunes</div>
+        <svg class="art" viewBox="0 0 1080 1000">
+          <rect x="200" y="150" width="680" height="300" rx="28" class="c-navy" />
+          <text x="540" y="292" text-anchor="middle" class="d c-cream" font-size="104">Demanda</text>
+          <text x="540" y="372" text-anchor="middle" class="m c-cream" font-size="32">ACCIONISTAS CONTRA NVIDIA</text>
+          <rect x="300" y="820" width="480" height="70" rx="18" class="c-navy" />
+          <g id="gavel">
+            <rect x="500" y="716" width="400" height="48" rx="24" class="c-orange" />
+            <rect x="350" y="640" width="190" height="180" rx="26" class="c-navy" />
+            <rect x="372" y="640" width="24" height="180" class="c-orange" /><rect x="494" y="640" width="24" height="180" class="c-orange" />
+          </g>
+          <g id="impact" opacity="0" class="k-orange" stroke-width="12" stroke-linecap="round">
+            <line x1="300" y1="770" x2="230" y2="740" /><line x1="290" y1="700" x2="240" y2="640" /><line x1="320" y1="630" x2="300" y2="560" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- 8 · La silla del CEO -->
+      <div id="s8" class="scene bg-blue clip" data-start="30.28" data-duration="4.27" data-track-index="2">
+        <div class="pill"><img src="assets/isotipo-triangulo.svg" alt="" />Jueves · el anuncio</div>
+        <svg class="art" viewBox="0 0 1080 1000">
+          <rect x="430" y="150" width="220" height="92" rx="18" class="c-cream" />
+          <text x="540" y="216" text-anchor="middle" class="d c-navy" font-size="60">CEO</text>
+          <rect x="340" y="290" width="400" height="470" rx="80" class="c-navy" />
+          <g id="man8"></g>
+          <rect x="290" y="620" width="70" height="150" rx="30" class="c-deep" /><rect x="720" y="620" width="70" height="150" rx="30" class="c-deep" />
+          <rect x="300" y="740" width="480" height="84" rx="36" class="c-deep" />
+          <rect x="520" y="824" width="40" height="100" class="c-deep" />
+          <rect x="380" y="920" width="320" height="34" rx="17" class="c-deep" />
+        </svg>
+      </div>
+
+      <!-- 9 · La cifra -->
+      <div id="s9" class="scene bg-navy clip" data-start="34.55" data-duration="4.76" data-track-index="2">
+        <div class="pill"><img src="assets/isotipo-triangulo.svg" alt="" />En una semana</div>
+        <svg class="art" viewBox="0 0 1080 1000">
+          <line x1="60" y1="640" x2="1020" y2="640" class="k-cream" stroke-width="6" stroke-dasharray="18 16" />
+          <text x="60" y="616" class="m c-cream" font-size="30">US$ 4 BILLONES</text>
+          <path id="arrow" d="M 150 420 Q 660 420 880 890" class="c-none k-blue" stroke-width="44" stroke-linecap="round" stroke-dasharray="1000" stroke-dashoffset="1000" />
+          <polygon id="arrowhead" points="800,850 960,810 920,980" class="c-blue" opacity="0" />
+        </svg>
+        <div class="head">
+          <div data-in="36.4">
+            <div class="k">Nvidia perdió más de</div>
+            <div id="num">US$ 700.000</div>
+            <div class="h t-blue" style="font-size: 76px; margin-top: 8px">millones de valor</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 10 · ¿Y él? -->
+      <div id="s10" class="scene bg-plum clip" data-start="39.31" data-duration="4.55" data-track-index="2">
+        <div class="center" data-in="39.31" data-out="40.1">¿Y él?</div>
+        <div data-in="40.12">
+          <div class="pill"><img src="assets/isotipo-triangulo.svg" alt="" />Según Trump</div>
+          <svg class="art" viewBox="0 0 1080 1000">
+            <g id="man10"></g>
+            <rect x="540" y="130" width="440" height="430" rx="70" class="c-cream" />
+            <polygon points="600,540 700,540 520,660" class="c-cream" />
+            <g id="woman10"></g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 11 · Nada está probado -->
+      <div id="s11" class="scene bg-cream clip" data-start="43.86" data-duration="1.71" data-track-index="2">
+        <div class="pill"><img src="assets/isotipo-triangulo.svg" alt="" />Versiones de prensa</div>
+        <svg class="art" viewBox="0 0 1080 1000">
+          <g transform="translate(0 110)">
+            <rect x="523" y="300" width="34" height="500" class="c-navy" />
+            <rect x="380" y="800" width="320" height="44" rx="22" class="c-navy" />
+            <circle cx="540" cy="296" r="34" class="c-orange" />
+            <rect x="230" y="286" width="620" height="24" rx="12" class="c-navy" />
+            <g class="k-navy" stroke-width="8"><line x1="250" y1="300" x2="150" y2="560" /><line x1="250" y1="300" x2="350" y2="560" /><line x1="830" y1="300" x2="730" y2="560" /><line x1="830" y1="300" x2="930" y2="560" /></g>
+            <path d="M 130 556 Q 250 680 370 556 Z" class="c-navy" /><path d="M 710 556 Q 830 680 950 556 Z" class="c-navy" />
+          </g>
+        </svg>
+        <div class="head"><div><div class="h">Nada está probado</div></div></div>
+      </div>
+
+      <!-- 12 · El atril vacío -->
+      <div id="s12" class="scene bg-blue clip" data-start="45.57" data-duration="5.33" data-track-index="2">
+        <div class="pill"><img src="assets/isotipo-triangulo.svg" alt="" />Martes 17/11 · resultados</div>
+        <svg class="art" viewBox="0 0 1080 1000">
+          <polygon points="450,0 630,0 860,920 220,920" class="c-cream" opacity="0.3" />
+          <g id="ghost" class="c-none k-navy" stroke-width="8" stroke-dasharray="20 16" stroke-linecap="round">
+            <circle cx="540" cy="300" r="86" /><path d="M 370 600 Q 370 410 540 410 Q 710 410 710 600" />
+          </g>
+          <g id="man12"></g>
+          <line x1="540" y1="600" x2="540" y2="500" class="k-navy" stroke-width="10" />
+          <circle cx="540" cy="486" r="24" class="c-navy" />
+          <rect x="370" y="596" width="340" height="50" rx="12" class="c-deep" />
+          <polygon points="400,646 680,646 650,920 430,920" class="c-navy" />
+          <rect x="160" y="916" width="760" height="12" rx="6" class="c-navy" />
+        </svg>
+      </div>
+
+      <!-- Subtítulos -->
+      <div id="caps" class="clip" data-start="0" data-duration="50.9" data-track-index="5"></div>
+
+      <!-- Cierre: fuentes, aviso y logo (sin CTA) -->
+      <div id="outro" class="clip" data-start="50.9" data-duration="3.6" data-track-index="6">
+        <img src="assets/logo-principal-sobre-oscuro.svg" alt="Infopeso" />
+        <span class="aviso">No es recomendación de inversión.</span>
+        <span class="v-label">Fuentes: Financial Times · CBS News<br />CNBC · Al Jazeera<br />Datos al 12/11/2026</span>
+      </div>
+    </div>
+
+    <script>
+      const fmt = (v) => new Intl.NumberFormat("es-AR").format(v);
+      const tl = gsap.timeline({ paused: true });
+
+      // ─── Personajes planos, sin cara: el CEO (campera negra, pelo gris) y ella (con «?») ─────
+      const man = (cx, cy, s) => `<g transform="translate(${cx} ${cy}) scale(${s})">
+        <path d="M -200 330 Q -200 112 0 112 Q 200 112 200 330 Z" class="c-black" />
+        <polygon points="-46,114 46,114 0,196" class="c-cream" />
+        <circle cx="0" cy="0" r="95" class="c-skin-a" />
+        <path d="M -95 -6 A 95 95 0 0 1 95 -6 Q 62 -52 0 -54 Q -62 -52 -95 -6 Z" class="c-hair-a" /></g>`;
+      const woman = (cx, cy, s, id) => `<g transform="translate(${cx} ${cy}) scale(${s})">
+        <rect x="-118" y="-104" width="236" height="330" rx="112" class="c-hair-b" />
+        <path d="M -190 330 Q -190 118 0 118 Q 190 118 190 330 Z" class="c-blue" />
+        <circle cx="0" cy="0" r="90" class="c-skin-b" />
+        <text id="${id}-q" x="0" y="42" text-anchor="middle" class="d c-plum" font-size="120">?</text>
+        <g id="${id}-spy" opacity="0">
+          <rect x="-78" y="-22" width="68" height="42" rx="14" class="c-black" /><rect x="10" y="-22" width="68" height="42" rx="14" class="c-black" /><rect x="-14" y="-12" width="28" height="10" class="c-black" />
+          <rect x="-92" y="-176" width="184" height="104" rx="34" class="c-navy" /><rect x="-92" y="-104" width="184" height="26" class="c-orange" />
+          <ellipse cx="0" cy="-74" rx="160" ry="26" class="c-navy" />
+        </g></g>`;
+      document.getElementById("man4").innerHTML = man(310, 520, 1);
+      document.getElementById("woman4").innerHTML = woman(770, 520, 1, "w4");
+      document.getElementById("man8").innerHTML = man(540, 440, 0.9);
+      document.getElementById("man10").innerHTML = man(300, 620, 1);
+      document.getElementById("woman10").innerHTML = woman(760, 300, 0.62, "w10");
+      document.getElementById("man12").innerHTML = man(540, 300, 0.9);
+
+      // Mesa vista desde arriba: ocho directores y el fundador en la cabecera
+      const seat = (x, y, jacket, skin) => `<ellipse cx="${x}" cy="${y}" rx="70" ry="44" class="${jacket}" /><circle cx="${x}" cy="${y}" r="36" class="${skin}" />`;
+      document.getElementById("seats").innerHTML = [400, 520, 640, 760].map((y) => seat(310, y, "c-blue", "c-skin-b") + seat(770, y, "c-blue", "c-skin-a")).join("");
+      document.getElementById("founder-top").innerHTML = seat(540, 250, "c-black", "c-hair-a");
+
+      // Chips
+      const chip = (i) => `<g id="chip${i}" opacity="0"><g class="k-cream" stroke-width="8" stroke-linecap="round">
+        <line x1="-24" y1="-64" x2="-24" y2="64" /><line x1="0" y1="-64" x2="0" y2="64" /><line x1="24" y1="-64" x2="24" y2="64" />
+        <line x1="-64" y1="-24" x2="64" y2="-24" /><line x1="-64" y1="0" x2="64" y2="0" /><line x1="-64" y1="24" x2="64" y2="24" /></g>
+        <rect x="-46" y="-46" width="92" height="92" rx="14" class="c-cream" /><rect x="-22" y="-22" width="44" height="44" rx="8" class="c-navy" /></g>`;
+      document.getElementById("chips").innerHTML = chip(1) + chip(2) + chip(3);
+
+      // ─── Subtítulos: siguen a la locución ───────────────────────────────────────────────────
+      const CAPS = [
+        [0.0, 1.5, "El miércoles a la noche,"],
+        [1.5, 4.6, "el directorio de Nvidia se reunió a puertas cerradas."],
+        [4.92, 6.6, "Había un solo tema:"],
+        [6.81, 8.8, "qué hacer con su propio fundador,"],
+        [8.96, 10.2, "Jensen Huang."],
+        [10.38, 12.4, "Todo había empezado el fin de semana,"],
+        [12.4, 14.4, "con una nota del Financial Times."],
+        [14.64, 15.7, "Según esa nota,"],
+        [15.76, 18.05, "Huang tenía una pareja secreta."],
+        [18.24, 20.2, "Y la inteligencia de Estados Unidos"],
+        [20.2, 22.3, "cree que ella es una espía china."],
+        [22.47, 24.6, "Trabajaba en una empresa sospechada"],
+        [24.6, 27.3, "de conseguirles chips de Nvidia a firmas chinas."],
+        [27.54, 30.05, "El lunes llegó la demanda de los accionistas."],
+        [30.28, 32.05, "Y el jueves, el anuncio:"],
+        [32.26, 34.35, "Huang dejaba de ser CEO."],
+        [34.55, 36.3, "En una semana, Nvidia perdió"],
+        [36.3, 39.0, "más de setecientos mil millones de dólares."],
+        [40.12, 41.6, "Según Trump, le aseguró"],
+        [41.6, 43.86, "que no tenía idea de quién era ella."],
+        [43.86, 45.5, "Nada de esto está probado."],
+        [45.57, 48.3, "Pero el martes, Nvidia presenta resultados."],
+        [48.3, 50.9, "Y ya no va a ser él quien los presente."],
+      ];
+      const caps = document.getElementById("caps");
+      CAPS.forEach(([a, b, text]) => {
+        const el = document.createElement("div");
+        el.className = "cap";
+        el.innerHTML = "<span></span>";
+        el.firstChild.textContent = text;
+        caps.appendChild(el);
+        tl.set(el, { opacity: 1 }, a).set(el, { opacity: 0 }, b);
+      });
+
+      // ─── Entradas y salidas genéricas: data-in / data-out en segundos del video ─────────────
+      document.querySelectorAll("[data-in]").forEach((el) => {
+        const t = Number(el.dataset.in);
+        const sceneStart = Number(el.closest(".scene").dataset.start);
+        if (t > sceneStart + 0.01) tl.fromTo(el, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, t);
+        if (el.dataset.out) tl.to(el, { opacity: 0, duration: 0.2, ease: "power2.in" }, Number(el.dataset.out) - 0.2);
+      });
+
+      // ─── 1 · Puerta: sombras que pasan bajo la luz ──────────────────────────────────────────
+      tl.fromTo("#sh1", { x: 0 }, { x: 300, duration: 3.6, ease: "sine.inOut" }, 0.4)
+        .fromTo("#sh2", { x: 0 }, { x: -260, duration: 3.0, ease: "sine.inOut" }, 1.4)
+        .to(["#doorlight", "#floorlight", "#gap"], { opacity: 0.12, duration: 0.07, yoyo: true, repeat: 3, ease: "none" }, 3.0);
+
+      // ─── 2 · Todas las miradas al fundador ──────────────────────────────────────────────────
+      tl.fromTo("#seats > *", { opacity: 0 }, { opacity: 1, duration: 0.25, stagger: 0.04 }, 5.0)
+        .fromTo("#halo", { opacity: 0, scale: 0.6, transformOrigin: "50% 50%" }, { opacity: 1, scale: 1, duration: 0.5, ease: "power3.out" }, 6.9);
+
+      // ─── 3 · El diario cae girando ──────────────────────────────────────────────────────────
+      tl.fromTo("#paper", { scale: 0.15, rotation: -140, opacity: 0, svgOrigin: "540 540" }, { scale: 1, rotation: 0, opacity: 1, duration: 0.8, ease: "expo.out" }, 10.4);
+
+      // ─── 4 y 5 · Pareja secreta y revelación ────────────────────────────────────────────────
+      tl.fromTo("#heart", { opacity: 0, scale: 0.3, svgOrigin: "540 530" }, { opacity: 1, scale: 1, duration: 0.4, ease: "power3.out" }, 17.0)
+        .to("#heart", { scale: 1.18, duration: 0.3, yoyo: true, repeat: 5, ease: "sine.inOut" }, 17.5)
+        .set("#flash", { opacity: 1 }, 20.98)
+        .set(["#w4-spy", "#tag-b-t"], { opacity: 1 }, 20.98)
+        .set(["#w4-q", "#tag-a-t", "#heart"], { opacity: 0 }, 20.98);
+
+      // ─── 6 · Chips que cruzan de Nvidia a firmas chinas ─────────────────────────────────────
+      [1, 2, 3].forEach((n, i) => {
+        const t = 24.95 + i * 0.5;
+        tl.set("#chip" + n, { x: 205, y: 760, opacity: 1 }, t)
+          .to("#chip" + n, { x: 875, duration: 1.5, ease: "power1.inOut" }, t)
+          .to("#chip" + n, { opacity: 0, duration: 0.15 }, t + 1.4);
+      });
+
+      // ─── 7 · El martillo baja ───────────────────────────────────────────────────────────────
+      tl.fromTo("#gavel", { rotation: 38, svgOrigin: "900 740" }, { rotation: 0, duration: 0.3, ease: "power3.in" }, 28.4)
+        .fromTo("#impact", { opacity: 0 }, { opacity: 1, duration: 0.08 }, 28.7)
+        .to("#impact", { opacity: 0, duration: 0.5 }, 29.0);
+
+      // ─── 8 · La silla queda vacía ───────────────────────────────────────────────────────────
+      tl.to("#man8", { x: 900, duration: 0.75, ease: "power2.in" }, 32.3);
+
+      // ─── 9 · La flecha cruza los 4 billones y la cifra cuenta ───────────────────────────────
+      const num = document.getElementById("num");
+      const cuenta = { v: 0 };
+      tl.to("#arrow", { strokeDashoffset: 0, duration: 1.85, ease: "power2.in" }, 34.7)
+        .set("#arrowhead", { opacity: 1 }, 36.55)
+        .fromTo(cuenta, { v: 0 }, { v: 700000, duration: 1.6, ease: "power2.out", onUpdate: () => { num.textContent = "US$ " + fmt(Math.round(cuenta.v / 1000) * 1000); } }, 36.55);
+
+      // ─── 12 · Él desaparece detrás del atril ────────────────────────────────────────────────
+      tl.to("#man12", { opacity: 0, duration: 0.8, ease: "power1.out" }, 48.58);
+
+      // ─── Cierre ─────────────────────────────────────────────────────────────────────────────
+      tl.fromTo("#outro", { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power1.out" }, 50.9)
+        .fromTo("#outro img", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.55, ease: "expo.out" }, 50.95)
+        .fromTo("#outro span", { opacity: 0 }, { opacity: 1, duration: 0.25 }, 50.9);
+
+      tl.set({}, {}, 54.5); // fija la duración total
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
