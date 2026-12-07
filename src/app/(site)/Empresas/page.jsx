@@ -4,12 +4,16 @@ import { CATEGORIES } from '@/utils/carteraData';
 import { EXTENDED_COMPANIES } from '@/utils/carteraExtended';
 import { getQuote } from '@/lib/yahoo';
 
+// Con las palabras que se buscan ("acciones argentinas", "cedears", "cotización"): "terminal" no la usa nadie.
+const TITLE = 'Acciones argentinas y CEDEARs: cotización hoy';
+const DESCRIPTION = 'Cotización y fundamentales de 210 acciones del Merval y CEDEARs, de YPF y Galicia a Tesla y NVIDIA: P/E, dividendos y precio objetivo. Sumalas a tu cartera.';
+
 export const metadata = {
-    title: 'Terminal de Empresas y Fundamentales de Acciones',
-    description: 'Análisis fundamental y sentimiento técnico de acciones argentinas (Galicia, YPF, Pampa) e internacionales (Apple, Microsoft, Tesla). balances, ratios y noticias.',
+    title: TITLE,
+    description: DESCRIPTION,
     openGraph: {
-        title: 'Terminal de Empresas y Fundamentales de Acciones',
-        description: 'Análisis fundamental y sentimiento técnico de acciones argentinas (Galicia, YPF, Pampa) e internacionales (Apple, Microsoft, Tesla). balances, ratios y noticias.',
+        title: TITLE,
+        description: DESCRIPTION,
         url: 'https://www.infopeso.com.ar/Empresas',
         siteName: 'Infopeso',
         locale: 'es_AR',

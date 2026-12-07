@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { CATEGORIES, getCompanyBySymbol } from '@/utils/carteraData';
 import { EXTENDED_COMPANIES } from '@/utils/carteraExtended';
 import Link from 'next/link';
@@ -9,6 +10,7 @@ import { getCedearPricing } from '@/lib/market';
 import AdSlot from '@/components/ads/AdSlot';
 import { Delta } from '@/components/pulso/Delta';
 import { formatNumber } from '@/utils/formatters';
+import HoldingCalculator from './HoldingCalculator';
 
 const tickerOf = (c) => c.ticker ?? c.symbol.replace('.BA', '');
 const isLocal = (c) => c.symbol.endsWith('.BA');
@@ -22,7 +24,17 @@ const exchangeLabel = (c) => {
     return isLocal(c) ? `BCBA: ${tickerOf(c)}` : tickerOf(c);
 };
 
+// Nombre para títulos: "Tesla (NASDAQ: TSLA)", o solo "IBM" cuando el nombre ya es el ticker (antes salía "IBM (IBM)").
+const titleLabel = (c) => (exchangeLabel(c) === c.name ? c.name : `${c.name} (${exchangeLabel(c)})`);
+
+// "a", "a y b", "a, b y c"
+const joinList = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} y ${items.at(-1)}`);
+
 const ALL_COMPANIES = [...CATEGORIES.flatMap((cat) => cat.companies), ...EXTENDED_COMPANIES];
+
+// Las fichas más buscadas en Google (Search Console, dic. 2026): cada ficha las enlaza para que quien entra por una
+// siga a otra en vez de volver al buscador.
+const POPULAR_SYMBOLS = ['TSLA', 'NVDA', 'MELI', 'AAPL', 'YPFD.BA', 'GGAL.BA', 'BBAR.BA', 'TGSU2.BA'];
 
 const RECOMMENDATION_ES = {
     strong_buy: 'compra fuerte',
@@ -42,6 +54,26 @@ function positiveMultiples(f) {
     return clean;
 }
 
+// generateMetadata y la página piden los mismos fundamentales: con cache() se consultan una sola vez por render.
+const loadFundamentals = cache(async (symbol) => positiveMultiples(await getFundamentals(symbol)));
+
+const hasTarget = (f) => typeof f?.targetMeanPrice === 'number' && f.numberOfAnalysts > 0;
+
+// Lo que ve quien busca en Google, antes de entrar: tiene que prometer lo que la ficha muestra hoy (sin analistas o
+// sin dividendos, no se nombran) y terminar en la Cartera.
+function metaDescription(company, f) {
+    const extras = [
+        hasTarget(f) && 'precio objetivo de analistas',
+        typeof f?.pe === 'number' && 'P/E',
+        f?.dividendYield > 0 && 'dividendos',
+    ].filter(Boolean);
+    if (isLocal(company)) {
+        return `Cotización de ${titleLabel(company)} hoy en pesos, variación del día${extras.length ? `, ${joinList(extras)}` : ' y rango de 52 semanas'}. Sumala gratis a tu cartera.`;
+    }
+    const data = extras.length ? ` ${joinList(extras).replace(/^./, (ch) => ch.toUpperCase())}.` : '';
+    return `Acción de ${titleLabel(company)} hoy: precio en dólares, CEDEAR en pesos y CCL implícito.${data} Sumala gratis a tu cartera.`;
+}
+
 // Las empresas extendidas no tienen texto editorial: la ficha se arma con los fundamentales del día.
 function extendedSummary(company, f) {
     const parts = [`${company.name} (${exchangeLabel(company)}) es una empresa del sector ${company.sector}${isLocal(company) ? ' que cotiza en BYMA' : ' que se opera en Argentina como CEDEAR'}.`];
@@ -52,7 +84,9 @@ function extendedSummary(company, f) {
     return parts.join(' ');
 }
 
-function extendedFaq(company, f) {
+// Preguntas armadas con los datos del día. Sirven para todas las fichas: "precio objetivo tesla" o "tesla dividendos"
+// se buscan igual en las editoriales que en las extendidas.
+function marketFaq(company, f) {
     const faqs = [
         {
             q: `¿Cómo comprar acciones de ${company.name} desde Argentina?`,
@@ -75,13 +109,25 @@ function extendedFaq(company, f) {
                 : `${company.name} no registra pago de dividendos en los últimos doce meses.`,
         });
     }
-    if (typeof f?.targetMeanPrice === 'number' && f.numberOfAnalysts > 0) {
+    if (hasTarget(f)) {
         faqs.push({
             q: `¿Cuál es el precio objetivo de ${company.name}?`,
             a: `El consenso de ${f.numberOfAnalysts} analistas ubica el precio objetivo promedio de ${company.name} en ${money(f.targetMeanPrice)} ${f.currency || ''}${typeof f.targetLowPrice === 'number' && typeof f.targetHighPrice === 'number' ? `, con un rango de ${money(f.targetLowPrice)} a ${money(f.targetHighPrice)}` : ''}.${f.recommendationKey && RECOMMENDATION_ES[f.recommendationKey] ? ` La recomendación promedio es "${RECOMMENDATION_ES[f.recommendationKey]}".` : ''} No es una recomendación de inversión.`,
         });
     }
     return faqs;
+}
+
+// Las fichas editoriales suman su texto propio (modelo de negocios y qué mirar) a las preguntas con datos del día.
+function companyFaq(company, f) {
+    const [howToBuy, ...dataFaqs] = marketFaq(company, f);
+    if (company.extended) return [howToBuy, ...dataFaqs];
+    return [
+        howToBuy,
+        { q: `¿Cuál es el modelo de negocios de ${company.name}?`, a: company.planDeNegocios },
+        ...dataFaqs,
+        { q: `¿Qué fundamentos y ratios conviene monitorear en ${company.name}?`, a: company.fundamentosClave.join(' ') },
+    ];
 }
 
 function resolveCompany(symbolParam) {
@@ -130,15 +176,15 @@ export async function generateMetadata({ params }) {
     const company = resolveCompany(resolvedParams.symbol);
     if (!company) return {};
 
+    // Sin "| Infopeso": Google ya muestra el nombre del sitio arriba del resultado y con la marca los títulos de las
+    // locales pasaban los 70 caracteres (se cortan en ~60).
     const title = isLocal(company)
-        ? `${company.name} (${exchangeLabel(company)}) hoy: cotización y precio de la acción`
-        : `${company.name} (${exchangeLabel(company)}) hoy: acción y CEDEAR en pesos`;
-    const description = company.extended
-        ? `Cotización de ${company.name} (${exchangeLabel(company)}) hoy${isLocal(company) ? '' : ', precio del CEDEAR en pesos'}, P/E, ROE, dividendos y precio objetivo de analistas. Datos con fines informativos.`
-        : `Ficha informativa y análisis fundamental de ${company.name} (${company.symbol}). ${company.description} Plan de negocios y ratios clave con fines informativos.`;
+        ? `${titleLabel(company)} hoy: cotización de la acción`
+        : `${titleLabel(company)} hoy: acción y CEDEAR en pesos`;
+    const description = metaDescription(company, await loadFundamentals(company.symbol));
 
     return {
-        title,
+        title: { absolute: title },
         description,
         openGraph: {
             title,
@@ -155,7 +201,7 @@ export async function generateMetadata({ params }) {
     };
 }
 
-function ExtendedFundamentals({ company, f }) {
+function Fundamentals({ company, f }) {
     if (!f || f.error) return null;
     const rows = [
         ['P/E (últimos 12 meses)', ratio(f.pe)],
@@ -168,7 +214,7 @@ function ExtendedFundamentals({ company, f }) {
         ['Deuda / patrimonio', typeof f.debtToEquity === 'number' ? `${formatNumber(f.debtToEquity, { minimumFractionDigits: 0, maximumFractionDigits: 0 })} %` : null],
         ['Rendimiento por dividendo', pct(f.dividendYield)],
         ['Beta', typeof f.beta === 'number' ? formatNumber(f.beta, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : null],
-        ['Precio objetivo promedio', typeof f.targetMeanPrice === 'number' && f.numberOfAnalysts > 0 ? `${money(f.targetMeanPrice)} ${f.currency || ''}` : null],
+        ['Precio objetivo promedio', hasTarget(f) ? `${money(f.targetMeanPrice)} ${f.currency || ''}` : null],
         ['Analistas que la cubren', f.numberOfAnalysts > 0 ? String(f.numberOfAnalysts) : null],
     ].filter(([, value]) => value);
     if (rows.length === 0) return null;
@@ -176,7 +222,7 @@ function ExtendedFundamentals({ company, f }) {
     return (
         <section className="pulso-card" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
             <h2 className="h2" style={{ color: 'var(--ink)', margin: 0 }}>
-                Fundamentales de {company.name} hoy
+                Fundamentales{hasTarget(f) ? ' y precio objetivo' : ''} de {company.name} hoy
             </h2>
             <dl className="grid grid-cols-2 sm:grid-cols-3" style={{ gap: 'var(--space-3)', margin: 0 }}>
                 {rows.map(([label, value]) => (
@@ -209,13 +255,29 @@ export default async function EmpresaFichaPage({ params }) {
         notFound();
     }
 
-    const [quote, cedear, rawFundamentals] = await Promise.all([
+    const [quote, cedear, fundamentals] = await Promise.all([
         getQuote(company.symbol),
         isLocal(company) ? null : getCedearPricing(tickerOf(company)),
-        company.extended ? getFundamentals(company.symbol) : null,
+        loadFundamentals(company.symbol),
     ]);
-    const fundamentals = positiveMultiples(rawFundamentals);
     const summary = company.extended ? extendedSummary(company, fundamentals) : company.description;
+    const faqs = companyFaq(company, fundamentals);
+    const pageUrl = `https://www.infopeso.com.ar/Empresas/${encodeURIComponent(company.symbol)}`;
+
+    // La página se regenera con los datos (ISR): la hora de render es la de los precios que muestra.
+    const renderedAt = new Date();
+    const updatedLabel = new Intl.DateTimeFormat('es-AR', {
+        timeZone: 'America/Argentina/Buenos_Aires',
+        day: 'numeric',
+        month: 'long',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+    }).format(renderedAt);
+
+    // Para la calculadora de tenencia: un CEDEAR vale su precio en pesos (y en dólares, su especie cable);
+    // una acción local, su cotización en pesos.
+    const holdingArs = cedear?.ars ?? (isLocal(company) && quote?.currency === 'ARS' ? quote.price : null);
 
     // Pares del mismo sector y mercado: primero las fichas editoriales, después las extendidas. Así cada ficha
     // extendida recibe enlaces internos y no queda huérfana.
@@ -224,16 +286,42 @@ export default async function EmpresaFichaPage({ params }) {
         .slice(0, 9)
         .map((c) => ({ href: `/Empresas/${encodeURIComponent(c.symbol)}`, label: `${c.name} (${tickerOf(c)})` }));
 
-    const financialProductSchema = {
+    const popularLinks = POPULAR_SYMBOLS
+        .filter((s) => s !== company.symbol && !sectorPeers.some((p) => p.href === `/Empresas/${encodeURIComponent(s)}`))
+        .map((s) => ALL_COMPANIES.find((c) => c.symbol === s))
+        .filter(Boolean)
+        .slice(0, 6)
+        .map((c) => ({ href: `/Empresas/${encodeURIComponent(c.symbol)}`, label: `${c.name} (${tickerOf(c)})` }));
+
+    // Para entender lo que muestra la ficha: CEDEAR y dólar cable en las de afuera; Merval y dólar MEP en las locales.
+    const learnLinks = [
+        ...(isLocal(company)
+            ? [
+                ...(company.sector === 'Energía y Commodities' ? [{ href: '/guias/acciones-vaca-muerta-ypf-vista-pampa', label: 'Acciones de Vaca Muerta: YPF, Vista y Pampa' }] : []),
+                { href: '/Mercado', label: 'Merval y acciones argentinas hoy' },
+                { href: '/Cambios/dolar-mep', label: 'Dólar MEP hoy' },
+            ]
+            : [
+                { href: '/guias/que-son-cedears-como-invertir', label: 'Qué son los CEDEARs y cómo invertir' },
+                { href: '/Cambios/dolar-ccl', label: 'Dólar CCL (cable) hoy' },
+            ]),
+        { href: '/guias/armar-cartera-inversiones-argentina', label: 'Cómo armar una cartera de inversiones' },
+    ];
+
+    // La página describe una empresa que cotiza: Corporation con su ticker ("NASDAQ TSLA", como pide schema.org).
+    const pageSchema = {
         "@context": "https://schema.org",
-        "@type": "FinancialProduct",
-        "name": `Acciones de ${company.name} (${company.symbol})`,
-        "description": summary,
-        "provider": {
-            "@type": "Organization",
+        "@type": "WebPage",
+        "name": `${titleLabel(company)} hoy`,
+        "url": pageUrl,
+        "inLanguage": "es-AR",
+        "dateModified": renderedAt.toISOString(),
+        "about": {
+            "@type": "Corporation",
             "name": company.name,
-            "url": `https://www.infopeso.com.ar/Empresas/${encodeURIComponent(company.symbol)}`
-        }
+            "tickerSymbol": exchangeLabel(company).replace(': ', ' '),
+            "description": summary,
+        },
     };
 
     const breadcrumbSchema = {
@@ -242,52 +330,23 @@ export default async function EmpresaFichaPage({ params }) {
         "itemListElement": [
             { "@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://www.infopeso.com.ar" },
             { "@type": "ListItem", "position": 2, "name": "Empresas", "item": "https://www.infopeso.com.ar/Empresas" },
-            { "@type": "ListItem", "position": 3, "name": company.name, "item": `https://www.infopeso.com.ar/Empresas/${encodeURIComponent(company.symbol)}` }
+            { "@type": "ListItem", "position": 3, "name": company.name, "item": pageUrl }
         ]
     };
 
-    const faqSchema = company.extended ? {
+    const faqSchema = {
         "@context": "https://schema.org",
         "@type": "FAQPage",
-        "mainEntity": extendedFaq(company, fundamentals).map(({ q, a }) => ({
+        "mainEntity": faqs.map(({ q, a }) => ({
             "@type": "Question",
             "name": q,
             "acceptedAnswer": { "@type": "Answer", "text": a }
         }))
-    } : {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": `¿Cómo se negocian las acciones o CEDEARs de ${company.name} en Argentina?`,
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": `Las acciones o CEDEARs de ${company.name} (${company.symbol}) se negocian a través de agentes bursátiles (ALyCs) autorizados por la Comisión Nacional de Valores (CNV) en Bolsas y Mercados Argentinos (BYMA), ya sea en pesos o en dólares.`
-                }
-            },
-            {
-                "@type": "Question",
-                "name": `¿Cuál es el modelo de negocios de ${company.name}?`,
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": company.planDeNegocios
-                }
-            },
-            {
-                "@type": "Question",
-                "name": `¿Cuáles son los fundamentos y ratios a monitorear en ${company.name}?`,
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": company.fundamentosClave.join(' ')
-                }
-            }
-        ]
     };
 
     return (
         <main style={{ minHeight: '100vh', paddingTop: '56px', paddingBottom: 'var(--space-16)' }}>
-            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(financialProductSchema) }} />
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(pageSchema) }} />
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbSchema) }} />
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(faqSchema) }} />
 
@@ -400,12 +459,20 @@ export default async function EmpresaFichaPage({ params }) {
                                 </p>
                             </div>
                         )}
-                        {cedear && (
-                            <p className="col-span-2 sm:col-span-4" style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--text-caption)', color: 'var(--ink-subtle)', margin: 0 }}>
-                                El CCL implícito es el precio del CEDEAR en pesos dividido por el de su especie en dólares cable (C). Es una estimación informativa.
-                            </p>
-                        )}
+                        <p className="col-span-2 sm:col-span-4" style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--text-caption)', color: 'var(--ink-subtle)', margin: 0 }}>
+                            Actualizado el {updatedLabel} (hora de Argentina). Las cotizaciones pueden tener demora.
+                            {cedear && ' El CCL implícito es el precio del CEDEAR en pesos dividido por el de su especie en dólares cable (C). Es una estimación informativa.'}
+                        </p>
                     </section>
+                )}
+
+                {holdingArs && (
+                    <HoldingCalculator
+                        ticker={tickerOf(company)}
+                        cedear={!isLocal(company)}
+                        priceArs={holdingArs}
+                        priceUsd={cedear?.usdCcl ?? null}
+                    />
                 )}
 
                 <AdSlot slot="inContentA" />
@@ -423,10 +490,10 @@ export default async function EmpresaFichaPage({ params }) {
                     }}
                 >
                     <strong style={{ color: 'var(--signal-text)' }}>AVISO INFORMATIVO: </strong>
-                    Información con fines informativos. No es una recomendación de inversión. Los datos sobre {company.name} ({company.symbol}) provienen de {company.extended ? 'proveedores de datos de mercado (Yahoo Finance) y pueden demorarse' : 'balances públicos y hechos relevantes de mercado'} y no constituyen asesoramiento financiero bajo la Ley N.º 26.831 de la CNV.
+                    Información con fines informativos. No es una recomendación de inversión. Los datos sobre {company.name} ({company.symbol}) provienen de {company.extended ? 'proveedores de datos de mercado (Yahoo Finance) y pueden demorarse' : 'balances públicos, hechos relevantes de mercado y proveedores de datos de mercado (Yahoo Finance), que pueden demorarse,'} y no constituyen asesoramiento financiero bajo la Ley N.º 26.831 de la CNV.
                 </div>
 
-                {company.extended && <ExtendedFundamentals company={company} f={fundamentals} />}
+                <Fundamentals company={company} f={fundamentals} />
 
                 {!company.extended && (<>
                 {/* Plan de Negocios */}
@@ -481,6 +548,8 @@ export default async function EmpresaFichaPage({ params }) {
                 <AdSlot slot="multiplex" />
 
                 <RelatedLinks title={`Otras empresas de ${company.sector}`} links={sectorPeers} />
+                <RelatedLinks title="Las acciones más buscadas" links={popularLinks} />
+                <RelatedLinks title="Para entender esta ficha" links={learnLinks} />
 
                 {/* Call to action secundario */}
                 <div className="pulso-card text-center" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--space-3)' }}>
@@ -509,13 +578,13 @@ export default async function EmpresaFichaPage({ params }) {
                         Preguntas frecuentes sobre {company.name}
                     </h2>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-                        {faqSchema.mainEntity.map((faq, idx) => (
-                            <div key={idx} className="pulso-card">
+                        {faqs.map((faq) => (
+                            <div key={faq.q} className="pulso-card">
                                 <h3 style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--text-body)', fontWeight: 700, color: 'var(--ink)', marginBottom: 'var(--space-2)' }}>
-                                    {faq.name}
+                                    {faq.q}
                                 </h3>
                                 <p className="body-sm" style={{ color: 'var(--ink-muted)', margin: 0 }}>
-                                    {faq.acceptedAnswer.text}
+                                    {faq.a}
                                 </p>
                             </div>
                         ))}

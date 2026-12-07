@@ -3,12 +3,17 @@ import { dolarAPI, macroAPI, RiesgoPaisAPI, dolarFechaAPI, variableAPI, RiesgoPa
 import { getDatesRange, getYesterdayDate, filtrarUltimoMes } from '@/utils/functions';
 import { fetchFinancialNews } from '@/utils/newsFetcher';
 
+// "Dashboard financiero" no lo busca nadie y repetía la marca ("Infopeso — … | Infopeso"): el título nombra lo que
+// la gente busca y lo que ofrece el sitio, y la plantilla del layout agrega la marca al final.
+const TITLE = 'Dólar hoy, riesgo país, acciones y tu cartera';
+const DESCRIPTION = 'Dólar blue, MEP y CCL, riesgo país, inflación, bonos y acciones argentinas al día. Y tu cartera de Cocos, IOL, Balanz o Bull Market en pesos y dólares, gratis.';
+
 export const metadata = {
-    title: 'Infopeso — Dashboard Financiero',
-    description: 'Dashboard financiero argentino. Estado del sistema económico, tasas, reservas, riesgo país y tipo de cambio en tiempo real.',
+    title: TITLE,
+    description: DESCRIPTION,
     openGraph: {
-        title: 'Infopeso — Dashboard Financiero',
-        description: 'Dashboard financiero argentino. Estado del sistema económico, tasas, reservas, riesgo país y tipo de cambio en tiempo real.',
+        title: TITLE,
+        description: DESCRIPTION,
         url: 'https://www.infopeso.com.ar',
         siteName: 'Infopeso',
         locale: 'es_AR',

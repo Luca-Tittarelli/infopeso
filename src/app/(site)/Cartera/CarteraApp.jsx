@@ -13,6 +13,7 @@ const TABS = [
 
 // Enlaces de la presentación (CarteraLanding) y de afuera. Pueden llevar un valor después del "=":
 // #importar=cocos (broker ya elegido), #agregar=GGAL (ticker ya escrito), #simulador=TSLA (empresa sumada al simulador).
+// #agregar también acepta la cantidad que se escribió en la calculadora de la ficha: #agregar=TSLA&cantidad=10.
 const INTENTS = ['importar', 'agregar', 'ejemplo'];
 const BROKER_BY_SLUG = new Map(BROKERS.map((b) => [b.slug, b.id]));
 
@@ -33,8 +34,10 @@ export default function CarteraApp() {
 
     useEffect(() => {
         function onHash() {
-            const [key, value = ''] = window.location.hash.slice(1).split('=');
+            const params = new URLSearchParams(window.location.hash.slice(1));
+            const [key, value = ''] = params.entries().next().value ?? [];
             if (key !== 'simulador' && !INTENTS.includes(key)) return;
+            const quantity = Number(params.get('cantidad'));
             setTab(key === 'simulador' ? 'sim' : 'real');
             if (key === 'simulador') {
                 setIntent(null);
@@ -43,6 +46,7 @@ export default function CarteraApp() {
                 setIntent({
                     type: key,
                     ticker: key === 'agregar' ? cleanSymbol(value)?.replace(/\.BA$/, '') ?? null : null,
+                    quantity: key === 'agregar' && Number.isFinite(quantity) && quantity > 0 ? quantity : null,
                     broker: key === 'importar' ? BROKER_BY_SLUG.get(value.toLowerCase()) ?? null : null,
                 });
             }

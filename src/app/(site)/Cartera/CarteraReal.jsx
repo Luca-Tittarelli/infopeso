@@ -249,10 +249,11 @@ function HoldingRow({ h, readOnly, onRemove }) {
     );
 }
 
-// Carga manual: queda abierta para sumar un activo atrás de otro. Si viene de una ficha, el ticker ya está escrito.
-function AddForm({ onAdd, onClose, initialTicker = '', initialBroker = 'Manual' }) {
+// Carga manual: queda abierta para sumar un activo atrás de otro. Si viene de una ficha, el ticker ya está escrito
+// (y la cantidad, si la escribió en la calculadora de la ficha).
+function AddForm({ onAdd, onClose, initialTicker = '', initialAmount = '', initialBroker = 'Manual' }) {
     const [ticker, setTicker] = useState(initialTicker);
-    const [amount, setAmount] = useState('');
+    const [amount, setAmount] = useState(initialAmount);
     const [broker, setBroker] = useState(initialBroker);
     const [cost, setCost] = useState('');
     const [value, setValue] = useState('');
@@ -435,7 +436,7 @@ export default function CarteraReal({ intent = null }) {
         setHandledIntent(intent);
         setDemo(intent.type === 'ejemplo');
         setImportBroker(intent.broker ?? null);
-        setAddPreset(intent.ticker ? { ticker: intent.ticker } : null);
+        setAddPreset(intent.ticker ? { ticker: intent.ticker, quantity: intent.quantity } : null);
         setPanel(intent.type === 'importar' ? 'import' : intent.type === 'agregar' ? 'add' : null);
     }
 
@@ -552,8 +553,9 @@ export default function CarteraReal({ intent = null }) {
                     )}
                     {panel === 'add' && (
                         <AddForm
-                            key={addPreset?.ticker ?? 'manual'}
+                            key={`${addPreset?.ticker ?? 'manual'}-${addPreset?.quantity ?? ''}`}
                             initialTicker={addPreset?.ticker ?? ''}
+                            initialAmount={addPreset?.quantity ? String(addPreset.quantity) : ''}
                             initialBroker={addBrokerOf(addPreset?.broker)}
                             onAdd={store.add}
                             onClose={() => setPanel(null)}
