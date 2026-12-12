@@ -97,7 +97,7 @@ const consensusSignal = (key) => {
 
 const SemaphoreIndicator = ({ signal }) => {
     const cfg = {
-        positive: { label: 'Optimista', color: 'var(--signal-text)' },
+        positive: { label: 'Optimista', color: 'var(--up)' },
         neutral:  { label: 'Neutral',   color: 'var(--ink-muted)'   },
         negative: { label: 'Pesimista', color: 'var(--down)'        },
         unknown:  { label: '—',         color: 'var(--ink-subtle)'  },
@@ -1304,7 +1304,7 @@ export default function CarteraClient({ focus = null }) {
                                                         fontFamily: 'var(--font-sans)',
                                                         fontSize: 'var(--text-body-sm)',
                                                         fontWeight: 700,
-                                                        color: d.type === 'positive' ? 'var(--signal-text)' : 'var(--ink)',
+                                                        color: 'var(--ink)',
                                                         margin: 0,
                                                     }}
                                                 >

@@ -26,8 +26,9 @@ const linkBtn = { color: 'var(--signal-text)', textDecoration: 'underline', text
 const note = { margin: 0, color: 'var(--ink-subtle)' };
 
 // El color acompaña siempre a un texto ("Optimista", "Pesimista"): nunca es el único dato.
-const CONSENSUS_COLOR = { positive: 'var(--signal)', neutral: 'var(--ink-subtle)', negative: 'var(--down)', none: 'var(--surface-200)' };
-const CONSENSUS_TEXT = { positive: 'var(--signal-text)', neutral: 'var(--ink-muted)', negative: 'var(--down)' };
+// Consenso de analistas como escala divergente: optimista en verde, neutral en gris y pesimista en rojo.
+const CONSENSUS_COLOR = { positive: 'var(--up)', neutral: 'var(--ink-subtle)', negative: 'var(--down)', none: 'var(--surface-200)' };
+const CONSENSUS_TEXT = { positive: 'var(--up)', neutral: 'var(--ink-muted)', negative: 'var(--down)' };
 
 function Card({ title, aside, children }) {
     return (
@@ -210,7 +211,7 @@ function Analysts({ a }) {
             {upside !== null && (
                 <div>
                     <p className="label" style={{ margin: 0, color: 'var(--ink-subtle)' }}>Potencial promedio en dólares</p>
-                    <p className="figure" style={{ margin: 0, fontSize: '28px', color: upside >= 0 ? 'var(--signal-text)' : 'var(--down)' }}>{formatDeltaText(upside, { decimals: 1 })}</p>
+                    <p className="figure" style={{ margin: 0, fontSize: '28px', color: upside >= 0 ? 'var(--up)' : 'var(--down)' }}>{formatDeltaText(upside, { decimals: 1 })}</p>
                     <p className="body-sm" style={note}>Hasta el precio objetivo promedio a 12 meses.</p>
                 </div>
             )}
@@ -261,7 +262,7 @@ function Analysts({ a }) {
 // ─── Sectores y regiones ──────────────────────────────────────────────────────
 
 function Sectors({ a }) {
-    const regionColor = { Argentina: 'var(--signal)', Exterior: 'var(--down)' };
+    const regionColor = { Argentina: 'var(--series-1)', Exterior: 'var(--series-2)' };
     const regions = a.regions.map((r) => ({ key: r.name, label: r.name, weight: r.weight, color: regionColor[r.name] }));
     return (
         <Card title="Sectores y regiones">

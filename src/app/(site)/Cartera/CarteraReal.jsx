@@ -17,6 +17,7 @@ import BrokerPicker from './BrokerPicker';
 import Evolution from './Evolution';
 import CompanyAnalysis from './CompanyAnalysis';
 import PortfolioNews from './PortfolioNews';
+import { usePortfolioNews } from './usePortfolioNews';
 import { track, trackOnce, visitContext, isTouchDevice } from '@/lib/track';
 import { rememberPortfolio } from '@/lib/portfolio/landingHint';
 
@@ -28,9 +29,10 @@ const qty = (n) => formatNumber(n, { minimumFractionDigits: 0, maximumFractionDi
 const pct = (n, d = 1) => `${formatNumber(n, { minimumFractionDigits: d, maximumFractionDigits: d })} %`;
 
 // Un tono por tipo de activo. Cada segmento también lleva su texto: el color nunca es el único dato.
+// Son colores de identidad (series-1, series-2): el verde y el rojo quedan solo para subas y bajas.
 const KIND_COLOR = {
-    stock: 'var(--signal)',
-    cedear: 'var(--down)',
+    stock: 'var(--series-1)',
+    cedear: 'var(--series-2)',
     bond: 'var(--ink)',
     note: 'var(--ink-muted)',
     corp: 'var(--ink-subtle)',
@@ -109,7 +111,7 @@ function useFundamentals(catalogSymbols) {
 // ─── Piezas de la pantalla ────────────────────────────────────────────────────
 
 function Totals({ summary, updatedAt, demo }) {
-    const time = updatedAt ? new Date(updatedAt).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) : null;
+    const time = updatedAt ? new Date(updatedAt).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }) : null;
     return (
         <article className="pulso-card-lg" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
             <p className="label" style={{ color: 'var(--ink-muted)', margin: 0 }}>{demo ? 'Cartera de ejemplo' : 'Tu cartera vale'}</p>
@@ -180,7 +182,7 @@ function Alerts({ alerts }) {
     );
 }
 
-function HoldingRow({ h, readOnly, onRemove }) {
+function HoldingRow({ h, readOnly, onRemove, newsCount = 0, onNews }) {
     const company = CATALOG_BY_SYMBOL.get(h.symbol);
     const name = company?.name ?? (h.kind === 'cash' ? (h.symbol === 'USD' ? 'Dólares en efectivo' : 'Pesos en efectivo') : KIND_LABELS[h.kind]);
     return (
@@ -201,6 +203,7 @@ function HoldingRow({ h, readOnly, onRemove }) {
                         <span className="data" style={{ color: 'var(--ink-muted)' }}>{pct(h.weight)}</span>
                         {h.currency === 'USD' && h.kind !== 'cash' && <span className="source-badge">US$</span>}
                         {!h.priced && <span className="source-badge">Sin precio en vivo</span>}
+                        {newsCount > 0 && <span className="source-badge">{newsCount} {newsCount === 1 ? 'noticia' : 'noticias'}</span>}
                     </div>
                     {h.kind !== 'cash' && Number.isFinite(h.pct) ? <Delta value={h.pct} compact /> : <span aria-hidden="true" />}
                 </div>
@@ -239,10 +242,19 @@ function HoldingRow({ h, readOnly, onRemove }) {
                         </tbody>
                     </table>
                 </div>
-                {company && !company.extended && (
-                    <Link href={`/Empresas/${encodeURIComponent(company.symbol)}`} className="body-sm" style={{ ...linkBtn, alignSelf: 'flex-start' }}>
-                        Ver ficha de {company.name}
-                    </Link>
+                {((company && !company.extended) || newsCount > 0) && (
+                    <div className="flex flex-wrap" style={{ gap: 'var(--space-2) var(--space-6)' }}>
+                        {newsCount > 0 && (
+                            <button type="button" className="body-sm" style={linkBtn} onClick={() => onNews(h.symbol)}>
+                                {newsCount === 1 ? `Ver la noticia de ${h.symbol}` : `Ver las ${newsCount} noticias de ${h.symbol}`}
+                            </button>
+                        )}
+                        {company && !company.extended && (
+                            <Link href={`/Empresas/${encodeURIComponent(company.symbol)}`} className="body-sm" style={linkBtn}>
+                                Ver ficha de {company.name}
+                            </Link>
+                        )}
+                    </div>
                 )}
             </div>
         </details>
@@ -469,11 +481,31 @@ export default function CarteraReal({ intent = null }) {
     }, [catalogHoldings, fundamentals]);
     const alerts = useMemo(() => buildAlerts(summary, earnings), [summary, earnings]);
     const coverage = summary.totalARS > 0 ? (catalogHoldings.reduce((s, h) => s + h.valueARS, 0) / summary.totalARS) * 100 : 0;
-    // summary.holdings ya viene ordenado por valor: las primeras son las que más pesan.
-    const newsCompanies = useMemo(
-        () => catalogHoldings.map((h) => ({ symbol: h.symbol, catalogSymbol: h.catalogSymbol })),
-        [catalogHoldings]
-    );
+    // summary.holdings ya viene ordenado por valor: las primeras son las que más pesan. Cada empresa lleva su variación
+    // del día, que el módulo de noticias muestra al lado de cada titular.
+    const newsCompanies = useMemo(() => {
+        const seen = new Set();
+        return catalogHoldings
+            .filter((h) => !seen.has(h.catalogSymbol) && seen.add(h.catalogSymbol))
+            .map((h) => ({ symbol: h.symbol, catalogSymbol: h.catalogSymbol, pct: h.pct }));
+    }, [catalogHoldings]);
+    const newsSymbols = useMemo(() => newsCompanies.map((c) => c.catalogSymbol), [newsCompanies]);
+    // Se piden cuando ya hay precios (o fallaron): antes, el orden por peso todavía no es el real.
+    const news = usePortfolioNews(newsSymbols, { remember: !demo, enabled: Boolean(market.data) || market.failed });
+    const [newsFilter, setNewsFilter] = useState('ALL');
+    // Cuántas noticias tiene cada activo (por su ticker en la cartera), para la fila de «Tus activos».
+    const newsCountBySymbol = useMemo(() => {
+        const byCatalog = new Map();
+        for (const n of news.items) for (const s of n.symbols) byCatalog.set(s, (byCatalog.get(s) ?? 0) + 1);
+        return new Map(newsCompanies.map((c) => [c.symbol, byCatalog.get(c.catalogSymbol) ?? 0]));
+    }, [news.items, newsCompanies]);
+    // Desde una fila de «Tus activos»: filtra las noticias por esa empresa y sube hasta el módulo.
+    const showNews = (symbol) => {
+        const company = newsCompanies.find((c) => c.symbol === symbol);
+        if (!company) return;
+        setNewsFilter(company.catalogSymbol);
+        requestAnimationFrame(() => document.getElementById('noticias')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    };
 
     // Medición del embudo: una vez por carga de página, cuando ya se sabe si hay sesión y si la cartera tiene activos
     // (se mira la cartera guardada, no la de ejemplo). Suma de dónde viene la visita (ver visitContext).
@@ -568,24 +600,29 @@ export default function CarteraReal({ intent = null }) {
                         <>
                             <div {...enter(1)}><Totals summary={summary} updatedAt={market.data?.updatedAt} demo={demo} /></div>
 
-                            <div {...enter(2)}><Evolution user={store.user} enabled={store.enabled} live={live} demo={demo} /></div>
+                            {/* Las noticias van justo debajo del total: es lo que más cambia de un día a otro. */}
+                            {newsCompanies.length > 0 && (
+                                <div {...enter(2)}><PortfolioNews companies={newsCompanies} news={news} filter={newsFilter} onFilter={setNewsFilter} /></div>
+                            )}
 
-                            <div className="grid grid-cols-1 lg:grid-cols-2 pulso-enter" style={{ gap: 'var(--space-4)', alignItems: 'start', '--enter-i': 3 }}>
+                            <div {...enter(3)}><Evolution user={store.user} enabled={store.enabled} live={live} demo={demo} /></div>
+
+                            <div className="grid grid-cols-1 lg:grid-cols-2 pulso-enter" style={{ gap: 'var(--space-4)', alignItems: 'start', '--enter-i': 4 }}>
                                 <Distribution summary={summary} />
                                 <Alerts alerts={alerts} />
                             </div>
 
-                            <section aria-label="Tus activos" {...enter(4)}>
+                            <section aria-label="Tus activos" {...enter(5)}>
                                 <div className="section-head"><h2 className="h2" style={{ margin: 0 }}>Tus activos</h2><span className="body-sm" style={{ color: 'var(--ink-subtle)' }}>{summary.holdings.length}</span></div>
                                 <div style={{ background: 'var(--surface-100)', border: '1px solid var(--line)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
                                     {summary.holdings.map((h) => (
-                                        <HoldingRow key={h.symbol} h={h} readOnly={demo} onRemove={store.remove} />
+                                        <HoldingRow key={h.symbol} h={h} readOnly={demo} onRemove={store.remove} newsCount={newsCountBySymbol.get(h.symbol) ?? 0} onNews={showNews} />
                                     ))}
                                 </div>
                             </section>
 
                             {catalogHoldings.length > 0 && (
-                                <div {...enter(5)}><CompanyAnalysis
+                                <div {...enter(6)}><CompanyAnalysis
                                     holdings={catalogHoldings}
                                     fundamentals={fundamentals}
                                     loading={fundamentalsLoading}
@@ -593,8 +630,6 @@ export default function CarteraReal({ intent = null }) {
                                     mep={summary.mep}
                                 /></div>
                             )}
-
-                            {newsCompanies.length > 0 && <div {...enter(6)}><PortfolioNews companies={newsCompanies} /></div>}
 
                             {!demo && (
                                 <details>

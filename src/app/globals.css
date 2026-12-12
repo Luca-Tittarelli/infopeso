@@ -13,8 +13,13 @@
   --signal: #FF6A33;
   --signal-text: #FF8A5C;
   --on-signal: #141210;
-  --up: var(--signal);
-  --down: #6E9BFF;
+  /* Subas en verde y bajas en rojo (validados con la skill dataviz: ≥ 4,5:1 como texto sobre fondo, tarjeta y
+     pastilla, y distinguibles con daltonismo). Siempre con ▲/▼ y signo: el color nunca es el único dato. */
+  --up: #4ADE80;
+  --down: #FF4D6D;
+  /* Colores de identidad (tipos de activo, regiones). Nunca para subas o bajas. */
+  --series-1: var(--signal);
+  --series-2: #6E9BFF;
   --focus: var(--signal);
 }
 
@@ -30,8 +35,10 @@
   --signal: #D9461A;
   --signal-text: #A33410;
   --on-signal: #141210;
-  --up: var(--signal);
-  --down: #2F5BD0;
+  --up: #046C3C;
+  --down: #C0122E;
+  --series-1: var(--signal);
+  --series-2: #2F5BD0;
   --focus: var(--signal);
 }
 

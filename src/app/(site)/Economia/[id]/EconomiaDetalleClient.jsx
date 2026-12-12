@@ -8,6 +8,7 @@ import { getTodayDate } from "@/utils/functions";
 import LineChart from "@/charts/ChartLine";
 import { Delta } from "@/components/pulso/Delta";
 import { formatNumber } from "@/utils/formatters";
+import { isInverseIndicator, trendTone } from "@/utils/indicators";
 
 const PERIODS = [
     { label: '7D', value: '7D' },
@@ -73,7 +74,9 @@ export default function EconomiaDetalleClient({ id, meta = null, initialData = n
         ? (((latestValue - initialValue) / initialValue) * 100)
         : 0;
 
-    const chartTone = difference > 0 ? 'up' : difference < 0 ? 'down' : 'neutral';
+    // En riesgo país e inflación subir es malo: la línea y la variación se pintan al revés.
+    const invert = isInverseIndicator(id);
+    const chartTone = trendTone(difference, { invert });
 
     const displayTitle = meta?.title ? meta.title.split('—')[0].trim() : '—';
     const displaySubtitle = meta?.dataset?.variableMeasured || meta?.description || null;
@@ -110,7 +113,7 @@ export default function EconomiaDetalleClient({ id, meta = null, initialData = n
                             ) : null}
                         </p>
                         <div className="flex items-center gap-2">
-                            <Delta value={difference} pill={true} />
+                            <Delta value={difference} pill={true} invert={invert} />
                             <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--ink-subtle)' }}>
                                 {PERIODS.find(p => p.value === selected)?.label}
                             </span>

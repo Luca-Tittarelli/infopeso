@@ -1,5 +1,8 @@
 import { isValidNumber, formatDeltaText, formatDeltaAriaLabel } from '@/utils/formatters';
 
+// Variación con el triángulo de la marca: ▲ verde cuando sube y ▼ rojo cuando baja (tokens up y down).
+// `invert` es para indicadores donde subir es malo (riesgo país, inflación): el triángulo sigue marcando la
+// dirección y el color pasa a decir si el cambio es bueno o malo.
 export function Delta({
     value,
     unit = '%',
@@ -7,6 +10,7 @@ export function Delta({
     pill = false,
     compact = false,
     onSignal = false,
+    invert = false,
     suffix = '',
     className = '',
 }) {
@@ -33,19 +37,12 @@ export function Delta({
     const text = formatDeltaText(n, { unit, decimals }) + (suffix ? ` ${suffix}` : '');
     const ariaLabel = formatDeltaAriaLabel(n, { unit, decimals });
 
-    const textColor = onSignal
-        ? 'var(--on-signal)'
-        : isUp
-        ? 'var(--signal-text)'
-        : isDown
-        ? 'var(--down)'
-        : 'var(--ink-subtle)';
-
-    const iconFill = onSignal
-        ? 'var(--on-signal)'
-        : isUp
-        ? 'var(--up)'
-        : 'var(--down)';
+    const good = invert ? 'var(--down)' : 'var(--up)';
+    const bad = invert ? 'var(--up)' : 'var(--down)';
+    const tone = isUp ? good : isDown ? bad : 'var(--ink-subtle)';
+    // up y down cumplen 4,5:1 como texto chico: el número y el triángulo van del mismo color.
+    const textColor = onSignal ? 'var(--on-signal)' : tone;
+    const iconFill = onSignal ? 'var(--on-signal)' : tone;
 
     const triW = compact ? 9 : 10;
     const triH = compact ? 8 : 9;

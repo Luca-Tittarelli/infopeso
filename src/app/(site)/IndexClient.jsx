@@ -296,6 +296,7 @@ export default function IndexClient({
                             delta={rpDelta}
                             deltaUnit="pb"
                             deltaDecimals={0}
+                            deltaInvert
                             updatedAt={riesgoPaisVar?.fecha}
                             href="/Economia/riesgo-pais"
                             loading={isLoading}
@@ -308,6 +309,7 @@ export default function IndexClient({
                             delta={inflaDelta}
                             deltaUnit="pp"
                             deltaDecimals={1}
+                            deltaInvert
                             updatedAt={inflacionVar?.fecha}
                             href="/Economia/27"
                             loading={isLoading}
