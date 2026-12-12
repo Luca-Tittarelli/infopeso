@@ -8,6 +8,7 @@ import BarsChart from '../../charts/ChartBars';
 import { filtrarUltimoMes, getLastMonthDate, getLastYearDate, getTodayDate } from '../../utils/functions';
 import { Delta } from '@/components/pulso/Delta';
 import { formatNumber, formatUpdatedTime, isValidNumber } from '@/utils/formatters';
+import { isInverseIndicator, trendTone } from '@/utils/indicators';
 import Link from 'next/link';
 
 export function MacroListRow({ titulo, valor, desc, fecha, id, chart: { duration, type }, historyData = null, rawDiff = null }) {
@@ -56,8 +57,9 @@ export function MacroListRow({ titulo, valor, desc, fecha, id, chart: { duration
     const getDates = chartData.map((item) => item?.fecha);
     const getValues = chartData.map((item) => item?.valor);
 
-    const isUp = (difference || 0) >= 0;
-    const getLineColor = () => (isUp ? 'up' : 'down');
+    // En riesgo país e inflación subir es malo: la línea y la variación se pintan al revés.
+    const invert = isInverseIndicator(id);
+    const getLineColor = () => trendTone(difference ?? 0, { invert });
 
     const sourceLabel = historyData ? 'BANCO MUNDIAL' : id === 44 || id === 'riesgo-pais' ? 'ARGENTINADATOS' : 'BCRA';
 
@@ -127,7 +129,7 @@ export function MacroListRow({ titulo, valor, desc, fecha, id, chart: { duration
                         marginLeft: 'auto',
                     }}
                 >
-                    <Delta value={difference} unit="%" compact={true} pill={false} />
+                    <Delta value={difference} unit="%" compact={true} pill={false} invert={invert} />
 
                     <div style={{ textAlign: 'right' }}>
                         <p className="data" style={{ margin: 0, fontWeight: 500, color: 'var(--ink)', fontSize: '16px' }}>

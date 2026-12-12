@@ -15,6 +15,7 @@ export function QuoteCard({
     deltaUnit = '%',
     deltaDecimals = 2,
     deltaSuffix = '',
+    deltaInvert = false,
     updatedAt = '',
     delayed = false,
     secondaryLabel = '',
@@ -149,6 +150,7 @@ export function QuoteCard({
                                 suffix={deltaSuffix}
                                 pill={true}
                                 onSignal={featured}
+                                invert={deltaInvert}
                             />
                         ) : (
                             <span />

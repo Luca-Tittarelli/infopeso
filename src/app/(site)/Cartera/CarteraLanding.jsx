@@ -17,8 +17,8 @@ const EJEMPLO = {
     mep: 1550,
     hoyARS: 58900,
     kinds: [
-        { label: 'Acciones', weight: 38, color: 'var(--signal)' },
-        { label: 'CEDEARs', weight: 27, color: 'var(--down)' },
+        { label: 'Acciones', weight: 38, color: 'var(--series-1)' },
+        { label: 'CEDEARs', weight: 27, color: 'var(--series-2)' },
         { label: 'Bonos', weight: 21, color: 'var(--ink)' },
         { label: 'Efectivo', weight: 14, color: 'var(--line)' },
     ],

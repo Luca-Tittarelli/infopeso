@@ -8,6 +8,7 @@ import BarsChart from '../../charts/ChartBars';
 import { filtrarUltimoMes, getLastMonthDate, getLastYearDate, getTodayDate } from '../../utils/functions';
 import { Delta } from '@/components/pulso/Delta';
 import { formatNumber, formatUpdatedTime, isValidNumber } from '@/utils/formatters';
+import { isInverseIndicator, trendTone } from '@/utils/indicators';
 import Link from 'next/link';
 
 export function MacroCard({ titulo, valor, desc, fecha, id, chart: { duration, type } }) {
@@ -48,8 +49,9 @@ export function MacroCard({ titulo, valor, desc, fecha, id, chart: { duration, t
     }, [id, valor, chartData]);
 
     const sourceLabel = id === 44 || id === 'riesgo-pais' ? 'ARGENTINADATOS' : 'BCRA';
-    const isUp = (difference || 0) >= 0;
-    const getLineColor = () => (isUp ? 'up' : 'down');
+    // En riesgo país e inflación subir es malo: la línea y la variación se pintan al revés.
+    const invert = isInverseIndicator(id);
+    const getLineColor = () => trendTone(difference ?? 0, { invert });
 
     return (
         <Link href={`/Economia/${id}`} style={{ display: 'block', textDecoration: 'none', color: 'inherit', height: '100%' }}>
@@ -95,7 +97,7 @@ export function MacroCard({ titulo, valor, desc, fecha, id, chart: { duration, t
                 )}
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)', marginTop: 'auto' }}>
-                    <Delta value={difference} unit="%" pill={true} />
+                    <Delta value={difference} unit="%" pill={true} invert={invert} />
                     <span className="label" style={{ color: 'var(--ink-subtle)' }}>
                         {formatUpdatedTime(fecha)}
                     </span>
